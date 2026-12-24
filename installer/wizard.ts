@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync, copyFile
 import { homedir, userInfo, platform as osPlatform } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
 import { createInterface } from "node:readline"
-import { spawn } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import {
   ALL_TOOL_PACK_IDS,
@@ -396,6 +396,10 @@ Install options:
   --skip-deps                  Skip dependency installation (handled by install.sh)
   --dry-run                    Do not write files
   -h, --help
+
+Installer UI environment:
+  SORF_NO_GUM=1                Force plain readline prompts (no Charm gum TUI)
+  SORF_FORCE_GUM=1             Install/use gum even outside a TTY (CI/testing)
 `)
 }
 
@@ -955,14 +959,14 @@ async function readLine(): Promise<string> {
   return await new Promise<string>((resolveLine) => lineWaiters.push(resolveLine))
 }
 
-async function ask(question: string, defaultValue = ""): Promise<string> {
+async function askPlain(question: string, defaultValue = ""): Promise<string> {
   const suffix = defaultValue ? ` [${defaultValue}]` : ""
   process.stdout.write(`${question}${suffix}: `)
   const answer = (await readLine()).trim()
   return answer || defaultValue
 }
 
-async function askYesNo(question: string, defaultValue = true): Promise<boolean> {
+async function askYesNoPlain(question: string, defaultValue = true): Promise<boolean> {
   const suffix = defaultValue ? " [Y/n]" : " [y/N]"
   process.stdout.write(`${question}${suffix}: `)
   const answer = (await readLine()).trim().toLowerCase()
@@ -970,7 +974,7 @@ async function askYesNo(question: string, defaultValue = true): Promise<boolean>
   return ["y", "yes", "1", "true", "on"].includes(answer)
 }
 
-async function askHidden(question: string): Promise<string> {
+async function askHiddenPlain(question: string): Promise<string> {
   if (!process.stdin.isTTY) {
     process.stdout.write(`${question} (visible): `)
     return (await readLine()).trim()
@@ -1014,15 +1018,173 @@ async function askHidden(question: string): Promise<string> {
   })
 }
 
+// ---------- Charm gum styled terminal UI (interactive TTY only) ----------
+const USE_GUM = Boolean((Bun as any).which?.("gum"))
+  && Boolean(process.stdin.isTTY)
+  && Boolean(process.stdout.isTTY)
+  && process.env.SORF_NO_GUM !== "1"
+const GUM_ACCENT = "212"
+const GUM_ACCENT_2 = "141"
+const GUM_MUTED = "245"
+const GUM_BORDER = "240"
+const GUM_SEP = "  —  "
+
+function gumRun(args: string[]): { status: number | null; stdout: string } {
+  const res = spawnSync("gum", args, {
+    encoding: "utf8",
+    stdio: ["inherit", "pipe", "inherit"],
+    env: { ...process.env, GUM_CHOOSE_HEIGHT: "12" },
+  })
+  return { status: res.status, stdout: typeof res.stdout === "string" ? res.stdout : "" }
+}
+
+function gumPrint(args: string[]): void {
+  if (!USE_GUM) return
+  spawnSync("gum", args, { stdio: "inherit", env: process.env })
+}
+
+function gumBanner(): void {
+  if (!USE_GUM) {
+    console.log("\n=== Sorf installer ===")
+    console.log("Press Enter to accept defaults. Everything is saved to database/profile.json and can be re-run later.\n")
+    return
+  }
+  gumPrint([
+    "style", "--foreground", GUM_ACCENT, "--border", "double", "--border-foreground", GUM_ACCENT,
+    "--padding", "1 4", "--margin", "1 2", "--width", "68", "--align", "center",
+    "S O R F", "Local-first desktop assistant", "Installer",
+  ])
+  gumPrint([
+    "style", "--foreground", GUM_MUTED, "--margin", "0 0 1 2",
+    "Arrows / Tab move  ·  Space toggles  ·  Enter confirms  ·  Esc cancels",
+  ])
+}
+
+function gumSection(title: string): void {
+  if (!USE_GUM) {
+    console.log("-- " + title + " ----")
+    return
+  }
+  console.log("")
+  gumPrint(["style", "--foreground", GUM_ACCENT, "--bold", "--padding", "0 0", "◆  " + title])
+}
+
+function gumNotice(text: string, color = GUM_MUTED): void {
+  if (!USE_GUM) {
+    console.log(text)
+    return
+  }
+  gumPrint(["style", "--foreground", color, "--padding", "0 0", text])
+}
+
+function gumSuccess(name: string, lines: string[]): void {
+  if (!USE_GUM) return
+  console.log("")
+  gumPrint([
+    "style", "--foreground", GUM_ACCENT, "--border", "rounded", "--border-foreground", GUM_ACCENT,
+    "--padding", "1 3", "--margin", "1 2", "--width", "68",
+    `${name} is ready`,
+    ...lines,
+  ])
+}
+
+function gumCleanOption(value: string): string {
+  return value.replace(/,/g, " ·").replace(/\s+/g, " ").trim()
+}
+
+async function gumChoose(
+  header: string,
+  options: Array<{ id: string; label: string }>,
+  selectedIds: string[] = [],
+  multiple = false,
+): Promise<string[] | null> {
+  if (!USE_GUM || options.length === 0) return null
+  const args = [
+    "choose",
+    "--header", header,
+    "--height", String(Math.min(Math.max(options.length + 1, 4), 14)),
+    "--cursor.foreground", GUM_ACCENT,
+    "--header.foreground", GUM_ACCENT_2,
+    "--item.foreground", "252",
+    "--selected.foreground", GUM_ACCENT,
+    "--cursor-prefix", "> ",
+    "--selected-prefix", "◉ ",
+    "--unselected-prefix", "○ ",
+    ...(multiple ? ["--no-limit"] : ["--limit", "1"]),
+  ]
+  const texts = options.map((opt) => `${opt.id}${GUM_SEP}${gumCleanOption(opt.label)}`)
+  if (selectedIds.length > 0) {
+    const selected = options
+      .filter((opt) => selectedIds.includes(opt.id))
+      .map((opt) => `${opt.id}${GUM_SEP}${gumCleanOption(opt.label)}`)
+    if (selected.length > 0) args.push("--selected", selected.join(","))
+  }
+  args.push(...texts)
+  const res = gumRun(args)
+  if (res.status !== 0) return null
+  return res.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => line.split(GUM_SEP)[0]!.trim())
+    .filter(Boolean)
+}
+
+async function ask(question: string, defaultValue = ""): Promise<string> {
+  if (!USE_GUM) return await askPlain(question, defaultValue)
+  const args = [
+    "input", "--header", question,
+    "--placeholder", defaultValue ? defaultValue : "Type here…",
+    "--prompt", "> ",
+    "--prompt.foreground", GUM_ACCENT,
+    "--cursor.foreground", GUM_ACCENT_2,
+    "--header.foreground", GUM_ACCENT_2,
+    "--placeholder.foreground", "240",
+    "--width", "72",
+  ]
+  if (defaultValue) args.push("--value", defaultValue)
+  const res = gumRun(args)
+  if (res.status !== 0) return defaultValue
+  return res.stdout.trim() || defaultValue
+}
+
+async function askHidden(question: string): Promise<string> {
+  if (!USE_GUM) return await askHiddenPlain(question)
+  const args = [
+    "input", "--password", "--header", question,
+    "--placeholder", "Leave blank to keep existing / skip",
+    "--prompt", "> ",
+    "--prompt.foreground", GUM_ACCENT,
+    "--cursor.foreground", GUM_ACCENT,
+    "--header.foreground", GUM_ACCENT_2,
+    "--width", "72",
+  ]
+  const res = gumRun(args)
+  if (res.status !== 0) return ""
+  return res.stdout.trim()
+}
+
+async function askYesNo(question: string, defaultValue = true): Promise<boolean> {
+  if (!USE_GUM) return await askYesNoPlain(question, defaultValue)
+  const res = gumRun([
+    "choose", "--header", question, "--height", "3", "--limit", "1",
+    "--cursor.foreground", GUM_ACCENT, "--header.foreground", GUM_ACCENT_2,
+    "--selected.foreground", GUM_ACCENT,
+    "--selected", defaultValue ? "Yes" : "No",
+    "Yes", "No",
+  ])
+  if (res.status !== 0) return defaultValue
+  return res.stdout.trim().toLowerCase().startsWith("yes")
+}
+
 async function askList(question: string, defaultValue: string): Promise<string> {
   return await ask(question, defaultValue)
 }
 
 async function runInteractive(cfg: InstallerConfig, root: string): Promise<void> {
-  console.log("\n=== Assistant installer ===")
-  console.log("Press Enter to accept defaults. Everything is saved to database/profile.json and can be re-run later.\n")
+  gumBanner()
 
-  console.log("-- Identity ----")
+  gumSection("Identity")
   const initialSlug = cfg.slug
   cfg.name = await ask("What should your assistant be called?", cfg.name)
   const derivedSlug = slugifyAssistantName(cfg.name)
@@ -1037,15 +1199,29 @@ async function runInteractive(cfg: InstallerConfig, root: string): Promise<void>
   cfg.timezone = await ask("Your timezone (IANA)", cfg.timezone)
   console.log("")
 
-  console.log("-- Personality & voice ----")
-  console.log("Personality presets:")
-  PERSONALITY_PRESETS.forEach((preset, index) => {
-    console.log(`  ${index + 1}. ${preset.label} — ${preset.description}`)
-  })
+  gumSection("Personality & voice")
   const currentPresetIdx = PERSONALITY_PRESETS.findIndex((p) => p.personality === cfg.personality)
-  const presetDefault = currentPresetIdx >= 0 ? String(currentPresetIdx + 1) : "6"
-  const presetChoice = await ask("Pick a personality (1-6)", presetDefault)
-  const presetIdx = Math.max(0, Math.min(PERSONALITY_PRESETS.length - 1, (parseInt(presetChoice, 10) || 1) - 1))
+  let presetIdx = Math.max(0, currentPresetIdx >= 0 ? currentPresetIdx : 5)
+  if (USE_GUM) {
+    const picked = await gumChoose(
+      "Pick a personality",
+      PERSONALITY_PRESETS.map((p, i) => ({ id: String(i), label: `${p.label} — ${p.description}` })),
+      [String(presetIdx)],
+      false,
+    )
+    if (picked?.[0]) {
+      const n = parseInt(picked[0], 10)
+      if (Number.isFinite(n) && n >= 0 && n < PERSONALITY_PRESETS.length) presetIdx = n
+    }
+  } else {
+    console.log("Personality presets:")
+    PERSONALITY_PRESETS.forEach((preset, index) => {
+      console.log(`  ${index + 1}. ${preset.label} — ${preset.description}`)
+    })
+    const presetDefault = currentPresetIdx >= 0 ? String(currentPresetIdx + 1) : "6"
+    const presetChoice = await ask("Pick a personality (1-6)", presetDefault)
+    presetIdx = Math.max(0, Math.min(PERSONALITY_PRESETS.length - 1, (parseInt(presetChoice, 10) || 1) - 1))
+  }
   const preset = PERSONALITY_PRESETS[presetIdx]!
   if (preset.id === "custom") {
     cfg.personality = await ask("Describe the personality and speaking style", cfg.personality || DEFAULT_PERSONALITY)
@@ -1053,56 +1229,107 @@ async function runInteractive(cfg: InstallerConfig, root: string): Promise<void>
     cfg.personality = preset.personality
   }
   const existingAboutUser = cfg.aboutUser
-  const aboutAnswer = await ask("Anything about you it should remember about your context? (optional, one paragraph)", existingAboutUser ? "(keep existing)" : "")
+  const aboutAnswer = await ask("Anything about you it should remember? (optional, one line)", existingAboutUser ? "(keep existing)" : "")
   cfg.aboutUser = aboutAnswer === "(keep existing)" ? existingAboutUser : aboutAnswer
-  cfg.voiceStyle = (await ask("Voice style (natural/brief/detailed)", cfg.voiceStyle)) as VoiceStyle
+  if (USE_GUM) {
+    const pickedVoice = await gumChoose("Voice style", [
+      { id: "natural", label: "Natural — balanced, conversational replies" },
+      { id: "brief", label: "Brief — one or two crisp sentences" },
+      { id: "detailed", label: "Detailed — a little more context" },
+    ], [cfg.voiceStyle], false)
+    if (pickedVoice?.[0] && ["natural", "brief", "detailed"].includes(pickedVoice[0])) cfg.voiceStyle = pickedVoice[0] as VoiceStyle
+  } else {
+    cfg.voiceStyle = (await ask("Voice style (natural/brief/detailed)", cfg.voiceStyle)) as VoiceStyle
+  }
   if (!["natural", "brief", "detailed"].includes(cfg.voiceStyle)) cfg.voiceStyle = "natural"
   console.log("")
 
-  console.log("-- Theme & style ----")
-  THEMES.forEach((theme, index) => console.log(`  ${index + 1}. ${theme.label} — ${theme.description}`))
-  const currentThemeIdx = THEMES.findIndex((t) => t.id === cfg.theme.preset)
-  const themeChoice = await ask("Pick a theme (1-5)", String(currentThemeIdx >= 0 ? currentThemeIdx + 1 : 1))
-  const themeIdx = Math.max(0, Math.min(THEMES.length - 1, (parseInt(themeChoice, 10) || 1) - 1))
-  cfg.theme.preset = THEMES[themeIdx]!.id
+  gumSection("Theme & style")
+  if (USE_GUM) {
+    const pickedTheme = await gumChoose(
+      "Pick a theme",
+      THEMES.map((t) => ({ id: t.id, label: `${t.label} — ${t.description}` })),
+      [cfg.theme.preset],
+      false,
+    )
+    if (pickedTheme?.[0] && THEMES.some((t) => t.id === pickedTheme[0])) cfg.theme.preset = pickedTheme[0]
+  } else {
+    THEMES.forEach((theme, index) => console.log(`  ${index + 1}. ${theme.label} — ${theme.description}`))
+    const currentThemeIdx = THEMES.findIndex((t) => t.id === cfg.theme.preset)
+    const themeChoice = await ask("Pick a theme (1-5)", String(currentThemeIdx >= 0 ? currentThemeIdx + 1 : 1))
+    const themeIdx = Math.max(0, Math.min(THEMES.length - 1, (parseInt(themeChoice, 10) || 1) - 1))
+    cfg.theme.preset = THEMES[themeIdx]!.id
+  }
   cfg.theme.motion = await askYesNo("Enable UI animations and motion?", cfg.theme.motion)
   console.log("")
 
-  console.log("-- Tools ----")
-  console.log("Tool packs (comma-separated numbers or ids, or 'all'):")
-  TOOL_PACKS.forEach((pack, index) => {
-    const on = cfg.tools.packs.includes(pack.id) ? "x" : " "
-    console.log(`  [${on}] ${index + 1}. ${pack.label} (${pack.id}) — ${pack.description}`)
-  })
-  const currentPackSelection = TOOL_PACKS.map((pack, index) => cfg.tools.packs.includes(pack.id) ? index + 1 : null).filter(Boolean).join(",")
-  const packsInput = await ask("Select tool packs", currentPackSelection || "default")
-  if (packsInput !== "default") {
-    const raw = packsInput.split(",").map((item) => item.trim()).filter(Boolean)
-    const selected: string[] = []
-    for (const item of raw) {
-      if (item.toLowerCase() === "all") { selected.push(...ALL_TOOL_PACK_IDS); break }
-      const num = parseInt(item, 10)
-      if (Number.isFinite(num) && num >= 1 && num <= TOOL_PACKS.length) selected.push(TOOL_PACKS[num - 1]!.id)
-      else if (ALL_TOOL_PACK_IDS.includes(item as any)) selected.push(item)
+  gumSection("Tools")
+  if (USE_GUM) {
+    const pickedPacks = await gumChoose(
+      "Select tool packs (Space toggles, Enter confirms)",
+      TOOL_PACKS.map((pack) => ({ id: pack.id, label: `${pack.label} — ${pack.description}` })),
+      cfg.tools.packs,
+      true,
+    )
+    if (pickedPacks && pickedPacks.length > 0) {
+      cfg.tools.packs = Array.from(new Set(pickedPacks.filter((id) => ALL_TOOL_PACK_IDS.includes(id as any))))
     }
-    if (selected.length > 0) cfg.tools.packs = Array.from(new Set(selected))
+  } else {
+    console.log("Tool packs (comma-separated numbers or ids, or 'all'):")
+    TOOL_PACKS.forEach((pack, index) => {
+      const on = cfg.tools.packs.includes(pack.id) ? "x" : " "
+      console.log(`  [${on}] ${index + 1}. ${pack.label} (${pack.id}) — ${pack.description}`)
+    })
+    const currentPackSelection = TOOL_PACKS.map((pack, index) => cfg.tools.packs.includes(pack.id) ? index + 1 : null).filter(Boolean).join(",")
+    const packsInput = await ask("Select tool packs", currentPackSelection || "default")
+    if (packsInput !== "default") {
+      const raw = packsInput.split(",").map((item) => item.trim()).filter(Boolean)
+      const selected: string[] = []
+      for (const item of raw) {
+        if (item.toLowerCase() === "all") { selected.push(...ALL_TOOL_PACK_IDS); break }
+        const num = parseInt(item, 10)
+        if (Number.isFinite(num) && num >= 1 && num <= TOOL_PACKS.length) selected.push(TOOL_PACKS[num - 1]!.id)
+        else if (ALL_TOOL_PACK_IDS.includes(item as any)) selected.push(item)
+      }
+      if (selected.length > 0) cfg.tools.packs = Array.from(new Set(selected))
+    }
   }
   console.log("")
 
-  console.log("-- Model providers & models ----")
-  console.log("Configure any providers you use. Every configured provider/model is written to OpenCode, so all of them work.")
+  gumSection("Model providers & models")
+  gumNotice("Configure any providers you use. Every configured provider/model is written to OpenCode, so all of them work.")
   if (cfg.providers.length > 0) {
-    console.log(`Configured providers: ${cfg.providers.map((provider) => `${provider.id} (${provider.models.map((m) => m.id).join(", ") || "no models"})`).join("; ")}`)
+    gumNotice(`Configured: ${cfg.providers.map((provider) => `${provider.id} (${provider.models.map((m) => m.id).join(", ") || "no models"})`).join(" · ")}`)
   }
-  MODEL_PROVIDER_PRESETS.forEach((preset, index) => {
-    const unavailable = preset.needsKey ? "" : " — no API key needed"
-    console.log(`  ${index + 1}. ${preset.label} (${preset.id})${unavailable} — ${preset.description}`)
-  })
-  console.log("  0. Skip / keep existing providers")
-  const providerChoice = await ask("Pick providers to configure (numbers comma-separated, or 0 to skip)", "0")
-  const chosenProviders = providerChoice.split(",").map((item) => parseInt(item.trim(), 10)).filter((n) => Number.isFinite(n) && n >= 1 && n <= MODEL_PROVIDER_PRESETS.length)
-  for (const idx of Array.from(new Set(chosenProviders))) {
-    const preset = MODEL_PROVIDER_PRESETS[idx - 1]!
+  let chosenProviderIds: string[] = []
+  if (USE_GUM) {
+    const pickedProviders = await gumChoose(
+      "Pick providers to configure (existing providers are kept)",
+      MODEL_PROVIDER_PRESETS.map((p) => ({
+        id: p.id,
+        label: `${p.label}${p.needsKey ? "" : " (no key needed)"} — ${p.description}`,
+      })),
+      [],
+      true,
+    )
+    chosenProviderIds = pickedProviders ?? []
+  } else {
+    MODEL_PROVIDER_PRESETS.forEach((preset, index) => {
+      const unavailable = preset.needsKey ? "" : " — no API key needed"
+      console.log(`  ${index + 1}. ${preset.label} (${preset.id})${unavailable} — ${preset.description}`)
+    })
+    console.log("  0. Skip / keep existing providers")
+    const providerChoice = await ask("Pick providers to configure (numbers comma-separated, or 0 to skip)", "0")
+    chosenProviderIds = Array.from(new Set(
+      providerChoice.split(",")
+        .map((item) => parseInt(item.trim(), 10))
+        .filter((n) => Number.isFinite(n) && n >= 1 && n <= MODEL_PROVIDER_PRESETS.length)
+        .map((n) => MODEL_PROVIDER_PRESETS[n - 1]!.id),
+    ))
+  }
+  for (const presetId of Array.from(new Set(chosenProviderIds))) {
+    const preset = MODEL_PROVIDER_PRESETS.find((p) => p.id === presetId)
+    if (!preset) continue
     console.log(`\nConfiguring ${preset.label}...`)
     let id = preset.id
     let name = preset.label
@@ -1159,6 +1386,16 @@ async function runInteractive(cfg: InstallerConfig, root: string): Promise<void>
     allModelRefs.forEach((ref, index) => console.log(`  ${index + 1}. ${ref}`))
     console.log("Leave any assignment blank to let OpenCode choose automatically; every configured model still works.")
     const pickModel = async (question: string, current: string): Promise<string> => {
+      if (USE_GUM) {
+        const picked = await gumChoose(
+          question,
+          [{ id: "__auto__", label: "Auto — let OpenCode choose (all models stay available)" }, ...allModelRefs.map((ref) => ({ id: ref, label: ref }))],
+          [current && allModelRefs.includes(current) ? current : "__auto__"],
+          false,
+        )
+        const value = picked?.[0] || "__auto__"
+        return value === "__auto__" ? "" : value
+      }
       const currentIdx = allModelRefs.indexOf(current)
       const def = currentIdx >= 0 ? String(currentIdx + 1) : ""
       const answer = await ask(question, def)
@@ -1185,29 +1422,48 @@ async function runInteractive(cfg: InstallerConfig, root: string): Promise<void>
   }
   console.log("")
 
-  console.log("-- URLs & search ----")
+  gumSection("URLs & search")
   cfg.urls.searxng = await ask("SearXNG URL", cfg.urls.searxng)
   console.log("")
 
-  console.log("-- MCP servers (stdio commands) ----")
+  gumSection("MCP servers (stdio commands)")
   const existingMcps = cfg.mcps ?? []
   console.log(`Current MCP servers: ${existingMcps.length === 0 ? "(none)" : existingMcps.map((m) => m.name).join(", ")}`)
   let workingMcps: McpServer[] = existingMcps.map((m) => ({ ...m, command: [...m.command] }))
   if (existingMcps.length > 0 && !(await askYesNo("Keep current MCP servers?", true))) {
     if (await askYesNo("Clear all existing MCP servers?", false)) workingMcps = []
   }
-  console.log("Available MCP presets:")
-  MCP_CATALOG.forEach((preset, index) => {
-    const cmd = Array.isArray(preset.command) ? preset.command[0] ?? "" : preset.requires
-    const available = Boolean((Bun as any).which?.(cmd))
-    console.log(`  ${index + 1}. ${preset.label} (${preset.id})${available ? "" : ` — needs ${cmd} on PATH`} — ${preset.description}`)
-  })
-  const mcpSelection = await ask("Select MCP presets to add (comma-separated numbers, or none)", "")
-  const chosenPresets = new Set(
-    mcpSelection.split(",").map((item) => parseInt(item.trim(), 10)).filter((n) => Number.isFinite(n) && n >= 1 && n <= MCP_CATALOG.length),
-  )
-  for (const idx of chosenPresets) {
-    const preset = MCP_CATALOG[idx - 1]!
+  let chosenMcpIds: string[] = []
+  if (USE_GUM) {
+    const pickedMcp = await gumChoose(
+      "Pick MCP servers to add (Space toggles, Enter confirms)",
+      MCP_CATALOG.map((preset) => {
+        const cmd = Array.isArray(preset.command) ? preset.command[0] ?? "" : preset.requires
+        const available = Boolean((Bun as any).which?.(cmd))
+        return { id: preset.id, label: `${preset.label}${available ? "" : ` (needs ${cmd})`} — ${preset.description}` }
+      }),
+      [],
+      true,
+    )
+    chosenMcpIds = pickedMcp ?? []
+  } else {
+    console.log("Available MCP presets:")
+    MCP_CATALOG.forEach((preset, index) => {
+      const cmd = Array.isArray(preset.command) ? preset.command[0] ?? "" : preset.requires
+      const available = Boolean((Bun as any).which?.(cmd))
+      console.log(`  ${index + 1}. ${preset.label} (${preset.id})${available ? "" : ` — needs ${cmd} on PATH`} — ${preset.description}`)
+    })
+    const mcpSelection = await ask("Select MCP presets to add (comma-separated numbers, or none)", "")
+    chosenMcpIds = Array.from(new Set(
+      mcpSelection.split(",")
+        .map((item) => parseInt(item.trim(), 10))
+        .filter((n) => Number.isFinite(n) && n >= 1 && n <= MCP_CATALOG.length)
+        .map((n) => MCP_CATALOG[n - 1]!.id),
+    ))
+  }
+  for (const presetId of chosenMcpIds) {
+    const preset = MCP_CATALOG.find((m) => m.id === presetId)
+    if (!preset) continue
     const cmd = Array.isArray(preset.command) ? preset.command : await preset.command(ask)
     if (!cmd || cmd.length === 0) continue
     const env: Record<string, string> = preset.env ? { ...preset.env } : {}
@@ -1254,7 +1510,7 @@ async function runInteractive(cfg: InstallerConfig, root: string): Promise<void>
   cfg.mcps = workingMcps
   console.log("")
 
-  console.log("-- Social setup ----")
+  gumSection("Social setup")
   cfg.social.whatsapp = await askYesNo("Enable WhatsApp via OpenWA?", cfg.social.whatsapp)
   if (cfg.social.whatsapp) {
     cfg.urls.openwaApiUrl = await ask("OpenWA API URL", cfg.urls.openwaApiUrl)
@@ -1277,7 +1533,7 @@ async function runInteractive(cfg: InstallerConfig, root: string): Promise<void>
   }
   console.log("")
 
-  console.log("-- Voice ----")
+  gumSection("Voice")
   cfg.voice.localEnabled = await askYesNo("Use local Kokoro/Whisper voice when available? (off = API/silent)", cfg.voice.localEnabled)
   if (await askYesNo("Set a fallback TTS API key (YarngPT) now?", false)) {
     const key = await askHidden("TTS API key (leave blank to keep existing)")
@@ -1294,7 +1550,7 @@ async function runInteractive(cfg: InstallerConfig, root: string): Promise<void>
   else cfg.tools.packs = cfg.tools.packs.filter((pack) => pack !== "google")
   console.log("")
 
-  console.log("-- Install options ----")
+  gumSection("Install options")
   cfg.autostart = await askYesNo("Start automatically on login?", cfg.autostart)
   cfg.startNow = await askYesNo("Start now after installing?", cfg.startNow)
   console.log("")
@@ -1940,6 +2196,18 @@ async function main(): Promise<void> {
   }
 
   applyInstall(cfg, root)
+  if (USE_GUM) {
+    const startHint = osPlatform() === "win32"
+      ? `bin\\start-${cfg.slug}.ps1  ·  wake: Alt+B`
+      : osPlatform() === "darwin"
+        ? `bin/start-${cfg.slug}.command  ·  wake: Alt+B`
+        : `bin/start-${cfg.slug}.sh  ·  wake: Alt+B`
+    gumSuccess(cfg.name, [
+      `Start: ${startHint}`,
+      `Memory: ${expandHome(cfg.memoryFolder)}`,
+      `Edit later: rerun ./install.sh or update database/profile.json`,
+    ])
+  }
   if (rl) rl.close()
 }
 

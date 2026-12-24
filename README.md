@@ -39,7 +39,7 @@ Sorf is a sleek dark HUD that lives on your desktop, listens hands-free, speaks 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mars-shal/Sorf/main/install.sh | bash
 ```
-The script clones Sorf to `~/Sorf` (override with `SORF_DIR=...`), installs Bun if needed, installs backend/UI dependencies, then launches the guided wizard.
+The script clones Sorf to `~/Sorf` (override with `SORF_DIR=...`), auto-installs [Charm gum](https://github.com/charmbracelet/gum) for the installer TUI (Linux/macOS/WSL binary → `~/.local/bin`, or Windows zip → `%LOCALAPPDATA%\Programs\gum`), installs Bun and missing dependencies with spinners, then launches the gum-styled wizard. Set `SORF_NO_GUM=1` to force plain text prompts.
 
 Already have the repo? Just run:
 ```sh
@@ -183,6 +183,7 @@ Make sure the `mcp` tool pack is enabled; servers are exposed as `mcp_<server>_<
 - **Safe by default.** Shell tools are off unless enabled, shell commands are allowlisted, and side-effecting actions ask for confirmation the first time and remember your approval.
 - **Yours to shape.** Name, persona, voice style, tool packs, providers/models, MCPs, theme, motion, social links, timezone, and memory directory are all installer choices saved in `database/profile.json`.
 - **Runs where you do.** Linux, macOS, WSL and Windows installers with generated launchers for every platform.
+- **Glamorous installer TUI.** Interactive setup uses Charm’s **gum** (fuzzy multi-selects, styled inputs, spinners, polished banners) auto-installed on every platform — with a clean plain-text fallback for agents, CI or `SORF_NO_GUM=1`.
 
 ---
 

@@ -10,7 +10,7 @@ for agents and automated setups.
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mars-shal/Sorf/main/install.sh | bash
 ```
-The script clones Sorf to `~/Sorf` (override with `SORF_DIR=...` or `SORF_REPO_URL=...`), installs Bun and missing dependencies, then launches the wizard.
+The script clones Sorf to `~/Sorf` (override with `SORF_DIR=...` or `SORF_REPO_URL=...`), auto-installs [Charm gum](https://github.com/charmbracelet/gum) for the installer TUI, installs Bun and missing dependencies with spinners, then launches the gum-styled wizard. Set `SORF_NO_GUM=1` to skip gum and use plain text prompts.
 
 Inside an existing checkout:
 ```sh
@@ -26,14 +26,14 @@ irm https://raw.githubusercontent.com/mars-shal/Sorf/main/install.ps1 | iex
 ```
 Or clone the repo and double-click `install.cmd` / run `powershell -ExecutionPolicy Bypass -File .\install.ps1`.
 
-The Windows script installs Bun if missing, installs dependencies, and runs the
-same wizard. Generated launchers include `.cmd` and `.ps1` files.
+The Windows script auto-installs gum (portable release zip → `%LOCALAPPDATA%\Programs\gum`, with WinGet/Scoop fallbacks), clones Sorf when needed, installs Bun and dependencies, and runs the same gum-styled wizard. Set `SORF_NO_GUM=1` for plain prompts. Generated launchers include `.cmd` and `.ps1` files.
 
 ## Requirements
 
 | Component | Needed for | Notes |
 | --- | --- | --- |
 | Bun | Backend + installer wizard | Auto-installed by the install scripts if missing |
+| Charm gum | Glamorous installer TUI | Auto-installed on Linux/macOS/WSL/Windows; optional (`SORF_NO_GUM=1`) |
 | Node.js 18+ / npm | Electron + Vite desktop UI | Install from nodejs.org |
 | OpenCode CLI or shared OpenCode service | Model answers | Configure models/providers in OpenCode itself; no API keys are stored by this project |
 | Python 3 | Optional local voice / Instagram / search helpers | Existing local venvs under `tts/.venv`, `tools/instagram/.venv`, etc. are detected automatically on Linux/macOS/Windows |
