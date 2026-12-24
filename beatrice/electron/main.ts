@@ -29,6 +29,7 @@ let tray: Tray | null = null
 let backend: ChildProcess | null = null
 let latestOpenwaQr: any | null = null
 let backendStdoutBuffer = ""
+let lastWakeAt = 0
 
 const PREFS = {
   width: 640,
@@ -104,7 +105,12 @@ function createWindow() {
   setTimeout(() => mainWindow?.show(), 3000)
 
   mainWindow.on("blur", () => {
+    // Focus stealing prevention on Linux often blocks focus for a window shown
+    // by a background shortcut/second-instance; don't let that immediately
+    // trigger blur and hide the pill we just woke.
+    if (Date.now() - lastWakeAt < 1200) return
     if (mainWindow?.isVisible()) {
+      console.log("[window] hideWindow (blur)")
       hideWindow()
     }
   })
@@ -118,6 +124,7 @@ function showWindow() {
   }
   const display = screen.getPrimaryDisplay()
   const x = Math.round((display.workAreaSize.width - PREFS.width) / 2)
+  lastWakeAt = Date.now()
   mainWindow.setPosition(x, PREFS.yOffset)
   mainWindow.show()
   mainWindow.webContents.send("state:show")
@@ -130,6 +137,7 @@ function showWindow() {
 function wakeWindow() {
   if (!mainWindow) return
   console.log("[window] wakeWindow (reset to pill)")
+  lastWakeAt = Date.now()
   const display = screen.getPrimaryDisplay()
   const x = Math.round((display.workAreaSize.width - PREFS.width) / 2)
   // Alt+B always wakes into the compact pill shell, not whatever expanded
@@ -140,6 +148,7 @@ function wakeWindow() {
   mainWindow.show()
   mainWindow.focus()
   mainWindow.moveTop()
+  lastWakeAt = Date.now()
   mainWindow.webContents.send("state:show")
   mainWindow.webContents.send("input:focus")
   if (latestOpenwaQr) {

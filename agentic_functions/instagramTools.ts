@@ -263,6 +263,7 @@ export async function instagramHealth(): Promise<{ ready: boolean; configured: b
 
 
 const IG_STATE_PATH = join(process.cwd(), "database", "instagram-state.json")
+const SESSION_PATH = join(process.cwd(), "database", "instagram-session.json")
 
 type IgState = { initialized: boolean; seen: Record<string, string> }
 
@@ -284,6 +285,9 @@ function saveIgState(state: IgState): void {
 
 export async function pollInstagramInbox(announce: (text: string, id: string) => void): Promise<void> {
   if (!process.env.IG_USERNAME || !process.env.IG_PASSWORD) return
+  // Only poll once a session has been established (setup/login succeeded);
+  // otherwise every poll retries login and spams failure logs.
+  if (!fsExists(SESSION_PATH)) return
   let data: any
   try {
     data = await runSerialized(() => callWorker("direct_threads", { amount: 10 }, 45000))

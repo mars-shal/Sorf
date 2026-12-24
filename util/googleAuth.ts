@@ -4,6 +4,7 @@
 // Token is saved to database/google-token.json (gitignored).
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs"
 import { createServer } from "node:http"
+import { spawn } from "node:child_process"
 import { join } from "node:path"
 import { google } from "googleapis"
 import { loadProfile } from "./assistantProfile"
@@ -68,11 +69,22 @@ export async function getGoogleAuthClient() {
   return oauth
 }
 
+function openInBrowser(url: string): void {
+  try {
+    const command = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open"
+    const args = process.platform === "win32" ? ["/c", "start", "", url] : [url]
+    const child = spawn(command, args, { detached: true, stdio: "ignore" })
+    child.on("error", () => {})
+    child.unref()
+  } catch {}
+}
+
 async function runAuthFlow(): Promise<void> {
   const oauth = makeOAuthClient()
   const url = oauth.generateAuthUrl({ access_type: "offline", prompt: "consent", scope: GOOGLE_SCOPES })
-  console.log("\nOpen this URL in your browser and approve read-only access:\n")
+  console.log("\nOpening Google consent in your browser. If it did not open, paste this URL manually:\n")
   console.log(url)
+  if (process.env.GOOGLE_AUTH_NO_BROWSER !== "1") openInBrowser(url)
   console.log("\nWaiting for the callback on", REDIRECT_URI, "...")
 
   const code: string = await new Promise((resolve, reject) => {
@@ -101,7 +113,7 @@ async function runAuthFlow(): Promise<void> {
     setTimeout(() => {
       server.close()
       reject(new Error("timed out waiting for Google OAuth callback"))
-    }, 5 * 60 * 1000)
+    }, Number(process.env.GOOGLE_AUTH_TIMEOUT_MS ?? 15 * 60 * 1000))
   })
 
   const { tokens } = await oauth.getToken(code)
