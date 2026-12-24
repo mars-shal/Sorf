@@ -1,0 +1,18 @@
+DONE
+- TTS (Kokoro British voice, paced beats, word-synced reveal, pause/resume)
+- New UI and desktop app (Beatrice Electron)
+- OpenCode integration (LLM via OpenCode service + MCP bridge both directions)
+- Socials: WhatsApp (OpenWA gateway + 55+ tools) and Instagram read-only worker (set IG_USERNAME/IG_PASSWORD in .env)
+- Search: local SearXNG (replaces Exa) + deepSearch + web fetch/download
+- Shell allowlist, token trimmer/metering, shared context log + contact graph + task chains
+- Google read-only tools module (needs client_secret.json + one-time OAuth to activate)
+
+REMAINING
+- Tunneling to my phone
+- Kahku integration
+- Mouse controller
+- live call controller
+- alt key hold activation button
+- Instagram writes (DM send, post/reel/story) - only after explicit approval
+- Google write scopes and Sheets/Docs
+- WhatsApp Status/Stories, OpenWA dashboard Chats page

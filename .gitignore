@@ -1,0 +1,74 @@
+# dependencies (bun install)
+node_modules
+
+# output
+out
+dist
+*.tgz
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# caches
+.eslintcache
+.cache
+*.tsbuildinfo
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# agent archives
+.archive/
+log/
+
+# Beatrice secrets & runtime state
+database/google-token.json
+database/instagram-session.json
+database/client_secret.json
+client_secret.json
+database/context-events.jsonl
+tools/instagram/.venv/
+tmp/downloads/
+
+# runtime data & generated local configuration
+database/
+bin/
+tmp/
+beatrice/public/profile.json
+start-beatrice.*
+awake-beatrice.*
+beatrice/dist/
+beatrice/dist-electron/
+
+# python caches / local model weights / venvs
+__pycache__/
+*.py[cod]
+tts/.venv/
+tts/models/
+tts/piper_models/
+tts/default_speakers/
+tts/default_speakers_local/
+tts/*.part
+tools/instagram/.venv/
+tools/markitdown/.venv/
+tools/caveman-compression/__pycache__/
+
+# vendored third-party tool checkouts (kept locally; nested git repos)
+tools/OpenWA/
+tools/markitdown/

@@ -1,0 +1,14 @@
+# YarnGPT's python-wrapper is vendored in ./yarngpt because the upstream
+# pyproject currently builds as UNKNOWN-0.0.0 from the Git subdirectory.
+#
+# Create this venv with --system-site-packages so it reuses the host's
+# CUDA-enabled torch/torchaudio instead of downloading another torch wheel.
+requests
+tqdm
+numpy
+inflect
+uroman
+outetts==0.2.3
+# Kokoro runtime is loaded dynamically by kokoro_server.py. Install the
+# package that matches your chosen backend (`kokoro` or `kokoro_onnx`).
+kokoro

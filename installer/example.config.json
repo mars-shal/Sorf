@@ -1,0 +1,60 @@
+{
+  "name": "Sorf",
+  "slug": "sorf",
+  "tagline": "Personal voice assistant",
+  "userName": "Alex",
+  "personality": "a warm, direct personal assistant and companion with natural conversational flow, practical focus, and light dry wit. You are concise, loyal, and technically sharp, and your replies are read aloud by TTS.",
+  "aboutUser": "",
+  "voiceStyle": "natural",
+  "timezone": "Africa/Lagos",
+  "theme": {
+    "preset": "midnight",
+    "motion": true
+  },
+  "tools": [
+    "core",
+    "web",
+    "documents",
+    "memory",
+    "routines",
+    "flights",
+    "whatsapp",
+    "mcp"
+  ],
+  "models": {
+    "default": "",
+    "reasoning": "",
+    "subagent": "",
+    "serverUrl": "",
+    "serverPassword": "",
+    "timeoutMs": 60000,
+    "cliTimeoutMs": 45000
+  },
+  "urls": {
+    "searxng": "http://127.0.0.1:8080",
+    "openwaApiUrl": "http://localhost:2785/api",
+    "openwaApiKey": ""
+  },
+  "social": {
+    "whatsapp": true,
+    "openwaSessionId": "",
+    "instagram": {
+      "enabled": false,
+      "username": "",
+      "password": ""
+    },
+    "google": {
+      "enabled": false,
+      "clientSecretPath": ""
+    }
+  },
+  "voice": {
+    "localEnabled": true,
+    "ttsKey": ""
+  },
+  "mcps": [],
+  "autostart": false,
+  "launchers": true,
+  "startNow": false,
+  "providers": []
+}
