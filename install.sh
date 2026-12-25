@@ -200,8 +200,8 @@ if [ "$SKIP_DEPS" -eq 0 ] && [ "$NO_INSTALL_MODE" -eq 0 ]; then
   if [ ! -d "$ROOT/node_modules" ]; then
     spin_step "Installing backend dependencies (bun)" "cd '$ROOT' && bun install" || fail "bun install failed."
   fi
-  if [ ! -d "$ROOT/beatrice/node_modules" ]; then
-    spin_step "Installing desktop UI dependencies (npm)" "cd '$ROOT/beatrice' && npm install --no-audit --no-fund" || fail "npm install in beatrice failed."
+  if [ ! -d "$ROOT/sorf/node_modules" ]; then
+    spin_step "Installing desktop UI dependencies (npm)" "cd '$ROOT/sorf' && npm install --no-audit --no-fund" || fail "npm install in sorf failed."
   fi
 fi
 

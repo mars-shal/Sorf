@@ -1,5 +1,5 @@
 // The assistant's memory tools: save, edit, search, list, and read notes in her own
-// folder (Memory/beatrice). Kept separate from Watson's memory MCP so Beatrice
+// folder (Memory/sorf). Kept separate from Watson's memory MCP so Sorf
 // owns her folder while still sharing it with the wider vault.
 import {
   formatMemoryList,
@@ -9,7 +9,7 @@ import {
   readMemoryNote,
   saveMemoryNote,
   searchMemoryNotes,
-} from "../util/beatriceMemory"
+} from "../util/sorfMemory"
 
 export const MEMORY_TOOLS = new Set([
   "saveMemoryNote",

@@ -6,7 +6,7 @@ import { INSTAGRAM_TOOLS, executeInstagramTool } from "../agentic_functions/inst
 import { GOOGLE_TOOLS, executeGoogleTool } from "../agentic_functions/googleTools"
 import { LIFE_TOOLS, executeLifeTool } from "../agentic_functions/lifeTools"
 import { MEMORY_TOOLS, executeMemoryTool } from "../agentic_functions/memoryTools"
-import { inferMemoryTitle } from "../util/beatriceMemory"
+import { inferMemoryTitle } from "../util/sorfMemory"
 import { isToolEnabledByPacks, toolPackForTool } from "../util/toolPacks"
 import { parseFarePhrase, resolveCity } from "../util/flightFares"
 import { resolveTimezoneFromText } from "../util/timeContext"
@@ -401,7 +401,7 @@ async function resolveRecipientForTool(sessionId: string, target: string, action
 function stripRouteLeadIn(value: string): string {
   let text = value.trim()
   for (let i = 0; i < 3; i += 1) {
-    const next = text.replace(/^(?:(?:hey|hi|hello|okay|ok|so|well|um+|uh+|please|actually|i\s+thought|i\s+think|can\s+you|could\s+you|would\s+you|will\s+you|beatrice)[,\s]+)/i, "").trim()
+    const next = text.replace(/^(?:(?:hey|hi|hello|okay|ok|so|well|um+|uh+|please|actually|i\s+thought|i\s+think|can\s+you|could\s+you|would\s+you|will\s+you|sorf)[,\s]+)/i, "").trim()
     if (next === text) break
     text = next
   }
@@ -548,21 +548,21 @@ export function deterministicRoutes(query: string): Array<[string, string]> {
     }
   }
 
-  // --- Beatrice's own memory notes (Memory/beatrice) ---
-  if (/^(?:list|show|open|view)\s+(?:all\s+)?(?:your\s+|my\s+)?(?:beatrice\s+)?memory(?:\s+notes?)?$|^what(?:'s| is)\s+in\s+(?:your|my)\s+memory(?:\s+notes?)?$/i.test(trimmed)) {
+  // --- Sorf's own memory notes (Memory/sorf) ---
+  if (/^(?:list|show|open|view)\s+(?:all\s+)?(?:your\s+|my\s+)?(?:sorf\s+)?memory(?:\s+notes?)?$|^what(?:'s| is)\s+in\s+(?:your|my)\s+memory(?:\s+notes?)?$/i.test(trimmed)) {
     return [["listMemoryNotes", ""]]
   }
-  const memorySearch = trimmed.match(/^(?:search|check|look\s+in|find\s+in|search\s+in)\s+(?:your\s+|my\s+)?(?:beatrice\s+)?memory(?:\s+notes?)?\s+(?:for|about|on)?\s*(.+)$/i)
+  const memorySearch = trimmed.match(/^(?:search|check|look\s+in|find\s+in|search\s+in)\s+(?:your\s+|my\s+)?(?:sorf\s+)?memory(?:\s+notes?)?\s+(?:for|about|on)?\s*(.+)$/i)
     ?? trimmed.match(/^what\s+do\s+you\s+(?:remember|know)\s+about\s+(.+)$/i)
   if (memorySearch?.[1]) {
     return [["searchMemoryNotes", memorySearch[1].replace(/[?.!]+$/g, "").trim()]]
   }
-  const memoryUpdate = trimmed.match(/^(?:update|edit|change|correct)\s+(?:your\s+|my\s+|the\s+)?(?:beatrice\s+)?(?:memory(?:\s+note)?|note)\s+(?:about\s+|on\s+|for\s+)?(.+?)\s+(?:to|saying|with|as)\s+(.+)$/i)
+  const memoryUpdate = trimmed.match(/^(?:update|edit|change|correct)\s+(?:your\s+|my\s+|the\s+)?(?:sorf\s+)?(?:memory(?:\s+note)?|note)\s+(?:about\s+|on\s+|for\s+)?(.+?)\s+(?:to|saying|with|as)\s+(.+)$/i)
   if (memoryUpdate?.[1] && memoryUpdate?.[2]) {
     return [["updateMemoryNote", `${memoryUpdate[1].trim()}|replace|${memoryUpdate[2].replace(/[?.!]+$/g, "").trim()}`]]
   }
   const memoryRemember = trimmed.match(/^(?:please\s+)?(?:remember\s+(?:that|this)|note\s+(?:that|this)|make\s+a\s+note(?:\s+that)?|keep\s+in\s+mind(?:\s+that)?)\b[:\s,-]*(.+)$/i)
-    ?? trimmed.match(/^(?:save|store|add)\s+(?:this\s+|that\s+)?(?:to|in)\s+(?:your\s+|my\s+)?(?:beatrice\s+)?memory\b[:\s,-]*(.+)$/i)
+    ?? trimmed.match(/^(?:save|store|add)\s+(?:this\s+|that\s+)?(?:to|in)\s+(?:your\s+|my\s+)?(?:sorf\s+)?memory\b[:\s,-]*(.+)$/i)
   if (memoryRemember?.[1]?.trim()) {
     const content = memoryRemember[1].replace(/[?.!]+$/g, "").trim()
     return [["saveMemoryNote", `${inferMemoryTitle(content)}|${content}`]]
@@ -936,7 +936,7 @@ async function runToolWithStatus(
     appendContextEvent({
       source: toolName === "search" || toolName === "deepSearch" || toolName === "getContents" ? "web" : "tool",
       kind: `tool:${toolName}`,
-      actor: "Beatrice",
+      actor: "Sorf",
       text: `${toolName}(${args.slice(0, 120)}) -> ${String(result).replace(/\s+/g, " ").slice(0, 500)}`,
       refs: { tool: toolName, args: args.slice(0, 200) },
     })
@@ -1054,7 +1054,7 @@ export async function executeToolCalls(
     appendContextEvent({
       source: "system",
       kind: "chain",
-      actor: "Beatrice",
+      actor: "Sorf",
       text: `Chain (${calls.map((c) => c.name).join(" -> ")}): ${outcome.replace(/\s+/g, " ").slice(0, 500)}`,
       refs: { tools: calls.map((c) => c.name) },
     })

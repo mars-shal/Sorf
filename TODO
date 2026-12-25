@@ -1,6 +1,6 @@
 DONE
 - TTS (Kokoro British voice, paced beats, word-synced reveal, pause/resume)
-- New UI and desktop app (Beatrice Electron)
+- New UI and desktop app (Sorf Electron)
 - OpenCode integration (LLM via OpenCode service + MCP bridge both directions)
 - Socials: WhatsApp (OpenWA gateway + 55+ tools) and Instagram read-only worker (set IG_USERNAME/IG_PASSWORD in .env)
 - Search: local SearXNG (replaces Exa) + deepSearch + web fetch/download

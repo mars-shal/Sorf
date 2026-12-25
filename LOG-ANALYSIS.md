@@ -70,7 +70,7 @@ Of 1,093 logged conversation entries, **127 have an empty `Bot:` response**. Rou
 
 > **Status 2026-12-19: fixes 1–8 applied** — embedding cache + cosine clamp (`util/embedding.ts`, `util/vectorSearch.ts`), timestamped/rotating logs (`util/logger.ts`), log filename normalized, keyword cache + fixed label taxonomy (`util/keywordGeneration.ts`), tool-arg sanitation (`components/agenticFunction.ts`), location-typo intent fix, WhatsApp adaptive backoff + one-shot QR logging (`util/backgroundApps.ts`), empty-reply retry (`model/LLm.ts`), `grow()` norm-precompute + Cauchy–Schwarz early-skip (`model/Database.ts`). Dead `getSeconds` code removed from `server.ts`. The TTS BrokenPipe class is already fixed by the kokoro rewrite (stderr logging). Validated: `tsc --noEmit` clean, 9/9 tests pass.
 
-1. **Cache embeddings + gate the logging** — ✅ done (LRU cache in `embed()`; old vector-line spam lived in the pre-Beatrice code and is gone)
+1. **Cache embeddings + gate the logging** — ✅ done (LRU cache in `embed()`; old vector-line spam lived in the pre-Sorf code and is gone)
 2. **Stop quadratic history logging** — write the transcript once per turn (delta), not cumulative replay.
 3. **Harden tool-arg extraction** — strip filler ("can u", "please"), never pass tool descriptions/`<newSessionId>` placeholders as args; validate args against a schema before invoking.
 4. **Add missing intents** — "where am i rn" → `whereAmI()`; sports/score questions → `search`, not `getMessages`.

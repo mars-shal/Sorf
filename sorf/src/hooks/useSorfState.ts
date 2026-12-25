@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react"
 
-export type BeatriceState = "idle" | "listening" | "thinking" | "responding"
+export type SorfState = "idle" | "listening" | "thinking" | "responding"
 
 export interface ChatMessage {
   id: string
@@ -15,8 +15,8 @@ export interface ToolCall {
   status: "pending" | "running" | "complete" | "error"
 }
 
-export function useBeatriceState() {
-  const [state, setState] = useState<BeatriceState>("idle")
+export function useSorfState() {
+  const [state, setState] = useState<SorfState>("idle")
   const [transcript, setTranscript] = useState<ChatMessage[]>([])
   const [tools, setTools] = useState<ToolCall[]>([])
   const [expanded, setExpanded] = useState(false)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Instagram read-only worker for Beatrice (JSON-lines over stdio).
+"""Instagram read-only worker for Sorf (JSON-lines over stdio).
 
 Requests:  {"id": "...", "action": "...", "params": {...}}
 Responses: {"type": "result", "id": "...", "ok": true, "data": ...}

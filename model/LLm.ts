@@ -6,7 +6,7 @@ import { logger } from "../util/logger"
 import { estimateTokens } from "../util/contextTrim"
 import { currentTimeContext } from "../util/timeContext"
 import { routineContext } from "../util/routines"
-import { beatriceMemoryContext } from "../util/beatriceMemory"
+import { sorfMemoryContext } from "../util/sorfMemory"
 
 type Message = { role: string; content: string }
 
@@ -140,7 +140,7 @@ export class LLm {
     try {
       const modelRef = parseModelRef(model)
       const created = await this.serverRequest(server, "POST", "/api/session", {
-        title: "beatrice-llm",
+        title: "sorf-llm",
         ...(modelRef ? { model: modelRef } : {}),
       }, controller.signal)
       sessionId = String(created?.data?.id ?? "").trim() || null
@@ -350,7 +350,7 @@ export class LLm {
     const memoryFolder = memoryFolderDisplay(profile)
     let awareness = ""
     try {
-      awareness = [await currentTimeContext(), await routineContext(), beatriceMemoryContext()].filter(Boolean).join("\n")
+      awareness = [await currentTimeContext(), await routineContext(), sorfMemoryContext()].filter(Boolean).join("\n")
     } catch {}
     const systemPromptParts = [
       persona,

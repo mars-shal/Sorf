@@ -1,4 +1,4 @@
-// Time/date awareness: gives Beatrice a live clock for prompts, deterministic
+// Time/date awareness: gives Sorf a live clock for prompts, deterministic
 // answers, and schedule/reminder parsing. Defaults to the user's timezone
 // (Africa/Lagos) rather than the server's UTC clock.
 import { Settings } from "../model/Database"

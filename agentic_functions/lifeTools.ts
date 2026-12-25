@@ -1,4 +1,4 @@
-// Life tools suggested from Beatrice's routine audit: weekly routine memory
+// Life tools suggested from Sorf's routine audit: weekly routine memory
 // (tutoring slots, gym days, classes) and flight fare watches.
 import {
   deleteRoutine,
@@ -23,7 +23,7 @@ import {
   updateFlightWatch,
 } from "../util/flightFares"
 import { getUserTimezone } from "../util/timeContext"
-import { saveMemoryNote } from "../util/beatriceMemory"
+import { saveMemoryNote } from "../util/sorfMemory"
 
 export const LIFE_TOOLS = new Set([
   "saveRoutine",

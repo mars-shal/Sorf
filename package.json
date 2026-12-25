@@ -1,10 +1,10 @@
 {
-  "name": "studybuddy",
+  "name": "sorf",
   "module": "server.ts",
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "cd beatrice && npm run dev",
+    "start": "cd sorf && npm run dev",
     "dev": "bun run index.ts"
   },
   "devDependencies": {
@@ -22,5 +22,6 @@
     "lowdb": "^7.0.1",
     "mathjs": "^15.2.0",
     "zod": "^4.6.7"
-  }
+  },
+  "description": "Sorf \u2014 local-first desktop voice assistant"
 }

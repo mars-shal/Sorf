@@ -10,7 +10,7 @@ import { registerVoiceBridge } from "./util/voiceBridge";
 import { processWhatsAppAutomation } from "./util/whatsappAutomation";
 import { warmPromptCompress } from "./util/promptCompress";
 import { processFlightWatches } from "./util/flightFares";
-import { ensureBeatriceMemoryFolder } from "./util/beatriceMemory";
+import { ensureSorfMemoryFolder } from "./util/sorfMemory";
 import { loadProfile, publicProfile } from "./util/assistantProfile";
 import { pollInstagramInbox } from "./agentic_functions/instagramTools";
 
@@ -801,7 +801,7 @@ setInterval(async () => {
 }, 1200);
 
 registerVoiceBridge({ transcribe: localTranscribe, tts: localTTS })
-ensureBeatriceMemoryFolder()
+ensureSorfMemoryFolder()
 setTimeout(() => warmPromptCompress(), 4000)
 try {
   await registerMcpTools()
@@ -810,7 +810,7 @@ try {
 }
 
 // Announce reminders / VIP alerts / scheduled-message confirmations through
-// the normal reply + TTS pipeline so they appear and speak in Beatrice.
+// the normal reply + TTS pipeline so they appear and speak in Sorf.
 const announceToClients = (text: string, id: string) => {
   const clean = sanitizeReplyText(text);
   for (const client of healthClients) {

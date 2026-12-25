@@ -64,8 +64,10 @@ let embeddingSeq = 0
 const embeddingPending = new Map<string, { resolve: (value: number[]) => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }>()
 
 function nodeBinary(): string {
-  const pinned = "/home/marshall/.nvm/versions/node/v24.18.0/bin/node"
-  if (existsSync(pinned)) return pinned
+  const configured = process.env.NODE_BINARY?.trim()
+  if (configured && existsSync(configured)) return configured
+  const discovered = (globalThis as any).Bun?.which?.("node")
+  if (discovered) return String(discovered)
   return "node"
 }
 

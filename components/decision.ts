@@ -5,7 +5,7 @@ import { KEYWORD_LABELS } from "../util/keywordGeneration"
 import { logger } from "../util/logger"
 import { currentTimeContext } from "../util/timeContext"
 import { routineContext } from "../util/routines"
-import { beatriceMemoryContext } from "../util/beatriceMemory"
+import { sorfMemoryContext } from "../util/sorfMemory"
 import { buildAssistantPersona, loadProfile, memoryFolderDisplay } from "../util/assistantProfile"
 import {
   TOOL_DEFS,
@@ -74,7 +74,7 @@ function localHints(message: string): string[] {
     hints.push("message uses relative time — anchor it to the current time context")
   }
   if (/\b(?:routine|routines|schedule|timetable|gym|tutoring|class)\b/i.test(message)) hints.push("message references the user's weekly routine/schedule")
-  if (/\b(?:remember|note that|memory|from now on|don'?t forget|correct|update (?:my|the|your) note)\b/i.test(message)) hints.push("message may need a memory save or edit in Memory/beatrice")
+  if (/\b(?:remember|note that|memory|from now on|don'?t forget|correct|update (?:my|the|your) note)\b/i.test(message)) hints.push("message may need a memory save or edit in Memory/sorf")
   if (/\b(?:flight|flights|fare|fares|ticket|tickets|lagos to abuja|abuja to lagos)\b/i.test(message)) hints.push("message references flights or fares")
   if (isEverydayConversation(message)) hints.push(`local scorer says everyday conversation (score ${everydayConversationScore(message)})`)
   return hints
@@ -376,7 +376,7 @@ export async function decideTurn(input: DecideInput): Promise<Decision> {
   // Stage 2: one model pass decides lane + manner + tools (or writes the reply).
   let awareness = ""
   try {
-    awareness = [await currentTimeContext(), await routineContext(), beatriceMemoryContext()].filter(Boolean).join("\n")
+    awareness = [await currentTimeContext(), await routineContext(), sorfMemoryContext()].filter(Boolean).join("\n")
   } catch {}
   let enabledPacks: string[] | undefined
   try {

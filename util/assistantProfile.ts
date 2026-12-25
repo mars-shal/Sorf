@@ -1,5 +1,5 @@
 // Persistent assistant profile written by the installer (installer/wizard.ts)
-// and read by the backend + UI. Falls back to the original Beatrice/Michael
+// and read by the backend + UI. Falls back to the original Sorf/Michael
 // profile when no database/profile.json exists yet.
 import { existsSync, readFileSync } from "node:fs"
 import { homedir, hostname, userInfo } from "node:os"

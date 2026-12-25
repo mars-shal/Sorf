@@ -111,8 +111,8 @@ start_backend() {
 
 start_ui() {
   require_command npm
-  [ -d "$ROOT_DIR/beatrice" ] || fail "Beatrice UI directory not found"
-  start_process "beatrice-ui" 5173 sh -c "cd '$ROOT_DIR/beatrice' && exec npm run dev -- --host 127.0.0.1"
+  [ -d "$ROOT_DIR/sorf" ] || fail "Sorf UI directory not found"
+  start_process "sorf-ui" 5173 sh -c "cd '$ROOT_DIR/sorf' && exec npm run dev -- --host 127.0.0.1"
 }
 
 start_all() {
@@ -153,7 +153,7 @@ stop_process() {
 
 stop_all() {
   log "Stopping F.R.I.D.A.Y."
-  stop_process beatrice-ui
+  stop_process sorf-ui
   stop_process backend
 
   if command_exists docker && [ -f "$OPENWA_COMPOSE" ]; then
@@ -165,7 +165,7 @@ stop_all() {
 
 status() {
   log "F.R.I.D.A.Y. status"
-  for name in backend beatrice-ui; do
+  for name in backend sorf-ui; do
     pid_path=$(pid_file "$name")
     if [ -f "$pid_path" ] && pid_is_running "$(cat "$pid_path")"; then
       log "$name: running (pid $(cat "$pid_path"))"

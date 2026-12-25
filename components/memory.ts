@@ -102,11 +102,11 @@ export class Memory {
   private finishImmediateResponse(userMessage: string, reply: string, similarNodes: Node[] = [], followUps?: string[], manner?: string): MemoryResponse {
     const cleanReply = sanitizeReplyText(reply)
     appendContextEvent({
-      source: "beatrice",
+      source: "sorf",
       kind: "message",
       direction: "out",
-      actor: "Beatrice",
-      threadId: "beatrice",
+      actor: "Sorf",
+      threadId: "sorf",
       text: cleanReply,
     })
     const cleanFollowUps = followUps?.map((item) => sanitizeReplyText(item)).filter(Boolean)
@@ -958,11 +958,11 @@ export class Memory {
   ): Promise<MemoryResponse> {
     const origin: "text" | "voice" = options.origin === "voice" ? "voice" : "text"
     appendContextEvent({
-      source: "beatrice",
+      source: "sorf",
       kind: "message",
       direction: "in",
       actor: origin === "voice" ? "User (voice)" : "User",
-      threadId: "beatrice",
+      threadId: "sorf",
       text: userMessage,
       refs: { origin },
     })

@@ -7,7 +7,7 @@ import { join } from "node:path"
 import { ConnectionTools } from "./connectionTools"
 import { synthesizeSpeech, transcribeAudio } from "../util/voiceBridge"
 import { setContactAlias as writeGraphAlias, setContactBirthday as writeGraphBirthday } from "../util/contactGraph"
-import { assistantMemoryDir } from "../util/beatriceMemory"
+import { assistantMemoryDir } from "../util/sorfMemory"
 import {
   addJob,
   approve,

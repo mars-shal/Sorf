@@ -37,7 +37,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .archive/
 log/
 
-# Beatrice secrets & runtime state
+# Sorf secrets & runtime state
 database/google-token.json
 database/instagram-session.json
 database/client_secret.json
@@ -50,11 +50,11 @@ tmp/downloads/
 database/
 bin/
 tmp/
-beatrice/public/profile.json
-start-beatrice.*
-awake-beatrice.*
-beatrice/dist/
-beatrice/dist-electron/
+sorf/public/profile.json
+start-sorf.*
+awake-sorf.*
+sorf/dist/
+sorf/dist-electron/
 
 # python caches / local model weights / venvs
 __pycache__/

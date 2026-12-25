@@ -24,7 +24,7 @@ async function processJobs(announce: Announce): Promise<void> {
   for (const job of due) {
     try {
       if (job.kind === "reminder") {
-        appendContextEvent({ source: "system", kind: "reminder", actor: "Beatrice", text: job.text, taskId: job.id })
+        appendContextEvent({ source: "system", kind: "reminder", actor: "Sorf", text: job.text, taskId: job.id })
         announce(job.text, `rem_${job.id}`)
         markJobFired(job.id)
         continue

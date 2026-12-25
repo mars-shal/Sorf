@@ -1,7 +1,8 @@
 // MCP client bridge: connects configured MCP servers (stdio) and exposes their
-// tools to Beatrice as mcp_<server>_<tool>.
+// tools to Sorf as mcp_<server>_<tool>.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { homedir } from "node:os"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
@@ -34,29 +35,34 @@ const connections = new Map<string, Connection>()
 const toolMeta = new Map<string, McpToolMeta>()
 const toolSchemas = new Map<string, any>()
 
-const DEFAULT_SERVERS: McpServerConfig[] = [
-  {
-    name: "memory",
-    type: "stdio",
-    command: ["python3", "/home/marshall/.config/opencode/mcp/memory-brain/server.py"],
-    enabled: true,
-    readOnly: true,
-  },
-  {
-    name: "markitdown",
-    type: "stdio",
-    command: ["/home/marshall/.local/bin/uvx", "markitdown-mcp"],
-    enabled: true,
-    readOnly: true,
-  },
-]
+function defaultMcpServers(): McpServerConfig[] {
+  const home = homedir()
+  const uvxLocal = join(home, ".local", "bin", "uvx")
+  return [
+    {
+      name: "memory",
+      type: "stdio",
+      command: ["python3", join(home, ".config", "opencode", "mcp", "memory-brain", "server.py")],
+      enabled: true,
+      readOnly: true,
+    },
+    {
+      name: "markitdown",
+      type: "stdio",
+      command: [existsSync(uvxLocal) ? uvxLocal : "uvx", "markitdown-mcp"],
+      enabled: true,
+      readOnly: true,
+    },
+  ]
+}
 
 function loadConfig(): McpServerConfig[] {
   try {
     if (!existsSync(CONFIG_PATH)) {
       mkdirSync(DATA_DIR, { recursive: true })
-      writeFileSync(CONFIG_PATH, JSON.stringify(DEFAULT_SERVERS, null, 2))
-      return DEFAULT_SERVERS
+      const defaults = defaultMcpServers()
+      writeFileSync(CONFIG_PATH, JSON.stringify(defaults, null, 2))
+      return defaults
     }
     const parsed = JSON.parse(readFileSync(CONFIG_PATH, "utf8"))
     if (Array.isArray(parsed)) return parsed as McpServerConfig[]
@@ -90,7 +96,7 @@ async function connectOne(config: McpServerConfig): Promise<void> {
     env: { ...(process.env as Record<string, string>), ...resolveEnvRefs(config.env) },
     stderr: "pipe",
   })
-  const client = new Client({ name: "beatrice", version: "0.1.0" })
+  const client = new Client({ name: "sorf", version: "0.1.0" })
   const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("connect timeout")), 12000))
   await Promise.race([client.connect(transport), timeout])
   const list = await Promise.race([client.listTools(), timeout]) as { tools?: any[] }

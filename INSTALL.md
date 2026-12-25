@@ -110,7 +110,7 @@ to change one setting preserves your memory, messages, databases, and secrets
 | --- | --- |
 | `database/profile.json` | Runtime profile: name, slug, user, persona, voice style, theme, tool packs, optional model role refs, memory folder |
 | `database/providers.json` | Configured model providers and models (secrets stay in `.env`) |
-| `beatrice/public/profile.json` | UI-facing profile copy served to the frontend / Electron IPC |
+| `sorf/public/profile.json` | UI-facing profile copy served to the frontend / Electron IPC |
 | `database/settings.json` | Runtime settings merged with the chosen timezone, style, tool packs, search and OpenWA values |
 | `database/mcp-servers.json` | MCP stdio servers used by the backend (`mcp_*` tools); edit or rerun wizard to add manually later |
 | `.env` | Model refs, timeouts, voice toggles, optional API keys/social credentials; written with mode 600 |

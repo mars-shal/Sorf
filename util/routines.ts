@@ -1,6 +1,6 @@
 // Persistent weekly routine memory: tutoring slots, gym days, classes,
 // recurring commitments. Used by the routine tools and injected into
-// Beatrice's context so she knows the shape of the user's week.
+// Sorf's context so she knows the shape of the user's week.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { getZonedTime, getUserTimezone, WEEKDAY_NAMES, type ZonedTime } from "./timeContext"

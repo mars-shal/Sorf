@@ -1,47 +1,75 @@
 # Sorf
 
-<p align="center">
-  <img src="assets/readme/sorf-hero.png" alt="Sorf — local-first desktop voice assistant" width="100%" />
-</p>
+**A local-first desktop voice assistant that actually does things — private, fast, and yours to shape.**
+
+<img src="assets/readme/sorf-hero.png" alt="Sorf — local-first desktop voice assistant" width="100%" />
+
+## Three things Sorf does well
+
+1. **Hands-free voice from anywhere.**
+   Press **Alt+B** and Sorf wakes as a compact pill, starts listening, and answers out loud. It uses local Whisper for speech-to-text and local Kokoro for text-to-speech, streams replies as they speak, and lets you pause, resume, stop, or interrupt just by typing or talking again. Click the pill to open the full transcript and composer.
+
+2. **Real tools, not just chat.**
+   Sorf actually runs your work:
+   - **WhatsApp** via OpenWA — read chats, send messages and voice notes, search history, templates, reminders, groups, labels, channels and focus auto-replies.
+   - **Google (read-only)** — Gmail search and unread digests, Calendar, Drive search/read.
+   - **Instagram (read-only)** — profiles, posts, stories, feed, direct threads, notifications.
+   - **Web research** — local SearXNG search, deep research with page reading and citations, document download + summaries, weather, directions, stock, sports and currency.
+   - **Daily helpers** — weekly routines and today's schedule, flight fare watches with background price-drop alerts, markdown memory notes, and any **MCP servers** you connect.
+
+3. **Private memory and your choice of models.**
+   Sorf automatically saves durable facts, preferences, corrections and routines into its own markdown memory folder (created under `~/Documents/<your-pc-name>/Memory/<slug>`), editing existing notes instead of duplicating them. You choose which model providers to configure — OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, or any OpenAI-compatible endpoint — add all your models, and every configured model works. Shell tools are off by default, allowlisted when enabled, and side-effecting actions confirm before running.
 
 <p align="center">
-  <b>A local-first voice assistant for your desktop — private, fast, and yours to shape.</b><br/>
-  <sub>Default name: <b>Sorf</b> · rename it, re-theme it, and pick its tools, providers, MCPs and memory folder at install.</sub>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-8a91ff?style=for-the-badge&logo=linux&logoColor=white" alt="Platforms" />
-  <img src="https://img.shields.io/badge/runtime-Bun%20%2B%20Electron-b8b8c4?style=for-the-badge&logo=electron&logoColor=black" alt="Runtime" />
-  <img src="https://img.shields.io/badge/voice-local%20Kokoro%20%2B%20Whisper-8a91ff?style=for-the-badge" alt="Voice" />
-  <img src="https://img.shields.io/badge/search-local%20SearXNG-b8b8c4?style=for-the-badge" alt="Search" />
-  <img src="https://img.shields.io/badge/models-OpenCode-b8b8c4?style=for-the-badge" alt="Models" />
+  <img src="assets/readme/sorf-usage.png" alt="Sorf desktop product shot" width="100%" />
 </p>
 
 ---
 
-## Watch it in action
+## How the install script works
 
-<p align="center">
-  <img src="assets/readme/sorf-demo.gif" alt="Sorf demo — Alt+B wakes the pill, ask questions, switch themes" width="820" />
-</p>
+The one-line install command is a small bootstrap script. Here is what it does, step by step:
 
-<p align="center">
-  <sub><a href="assets/readme/sorf-demo.mp4">▶ Watch the HD demo (MP4)</a> · <a href="assets/readme/sorf-usage.png">View the HD desktop product shot</a></sub>
-</p>
+1. **Fetches Sorf if needed.** When run with `curl`, `install.sh` (Linux/macOS/WSL) or `install.ps1` (Windows) clones `https://github.com/mars-shal/Sorf.git` into `~/Sorf` (override with `SORF_DIR`, `SORF_REPO_URL`). If you already have the repo, it runs directly inside it.
+2. **Installs Charm gum for the TUI.** Interactive installs auto-install [gum](https://github.com/charmbracelet/gum) — Linux/macOS binary → `~/.local/bin/gum`, Windows portable zip → `%LOCALAPPDATA%\Programs\gum`, with WinGet/Scoop and Go fallbacks. Set `SORF_NO_GUM=1` to force plain text.
+3. **Installs runtimes and dependencies.** It installs Bun if missing, then runs `bun install` for the backend and `npm install` inside `sorf/` for the Electron/React UI. Each step shows a spinner.
+4. **Runs the setup wizard** (`installer/wizard.ts`, gum-styled):
+   - identity: assistant name (default **Sorf**), slug, tagline, what it calls you, timezone, memory folder (default matches your PC name)
+   - personality preset or custom description, notes about you, voice style
+   - theme (`midnight`, `oled`, `iris`, `ember`, `forest`) and motion on/off
+   - tool packs to enable
+   - model providers and all their models/keys/base URLs (optional role pins for chat/reasoning/subagent)
+   - MCP servers from a catalog (Filesystem, Memory graph, Sequential thinking, Fetch, MarkItDown, GitHub, SQLite, Time) or custom stdio servers
+   - social integrations: WhatsApp/OpenWA, Instagram read-only, Google read-only
+   - local voice toggle, login autostart, start now
+5. **Writes your configuration safely.**
+   - `database/profile.json` + `sorf/public/profile.json` (name, persona, theme, tool packs, memory folder)
+   - `database/providers.json` (providers/models) and merges providers into `~/.config/opencode/opencode.json`/`jsonc` with a timestamped backup
+   - `database/settings.json`, `database/mcp-servers.json`, `.env` (mode `600`; secrets preserved on re-run)
+   - creates the memory directory with a starter `README.md`
+   - generates platform launchers in `bin/` and the repo root for Linux/macOS/WSL/Windows (`.sh`, `.command`, `.ps1`, `.cmd`), plus an optional login autostart entry
+6. **Hands off to the launchers.** Start in the background with `bin/start-<slug>.sh` (`.command` on macOS, `.ps1`/`.cmd` on Windows); wake/unhide with `bin/awake-<slug>.sh` or **Alt+B**.
 
-Sorf is a sleek dark HUD that lives on your desktop, listens hands-free, speaks naturally, and gets real work done through tools. Press **Alt+B** and a compact pill wakes up ready to listen. Click it to open the full transcript and composer. She remembers what matters, saves notes to her own markdown memory folder, and edits existing notes instead of duplicating them.
+Agent/non-interactive mode skips the prompts and uses a JSON config or flags:
+```sh
+./install.sh --config installer/example.config.json
+./install.sh --list-tools
+./install.sh --list-themes
+./install.sh --list-providers
+./install.sh --config my-config.json --dry-run
+./install.sh --config my-config.json --print-config   # secrets redacted
+```
+Full flag reference: **[INSTALL.md](INSTALL.md)**.
 
 ---
 
-## Install in one line
+## Install
 
 ### Linux, macOS or WSL
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mars-shal/Sorf/main/install.sh | bash
 ```
-The script clones Sorf to `~/Sorf` (override with `SORF_DIR=...`), auto-installs [Charm gum](https://github.com/charmbracelet/gum) for the installer TUI (Linux/macOS/WSL binary → `~/.local/bin`, or Windows zip → `%LOCALAPPDATA%\Programs\gum`), installs Bun and missing dependencies with spinners, then launches the gum-styled wizard. Set `SORF_NO_GUM=1` to force plain text prompts.
-
-Already have the repo? Just run:
+Or inside a checkout:
 ```sh
 ./install.sh
 ```
@@ -53,110 +81,17 @@ irm https://raw.githubusercontent.com/mars-shal/Sorf/main/install.ps1 | iex
 ```
 Or clone the repo and double-click **`install.cmd`** / run `.\install.ps1`.
 
-The Windows script clones Sorf to `%USERPROFILE%\Sorf` if needed, installs Bun and dependencies, then opens the same wizard and generates `.cmd` / `.ps1` launchers.
-
-### Agents & automation
-```sh
-cp installer/example.config.json my-config.json
-./install.sh --config my-config.json
-```
-Useful discovery commands:
-```sh
-./install.sh --list-tools
-./install.sh --list-themes
-./install.sh --list-providers
-./install.sh --config my-config.json --dry-run
-./install.sh --config my-config.json --print-config   # secrets redacted
-```
-Full guide, every flag and config schema: **[INSTALL.md](INSTALL.md)**.
-
 ---
 
-## What the installer configures
+## Product tour
 
-| Choice | What you get |
-| --- | --- |
-| **Identity** | Default name **Sorf**, your chosen slug, tagline, and what the assistant calls you |
-| **Personality & voice** | Preset or custom personality, context about you, `natural` / `brief` / `detailed` voice style, timezone |
-| **Memory directory** | Created during install with a `README.md`, default **`~/Documents/<your-pc-name>/Memory/<slug>`** (e.g. `~/Documents/marshall/Memory/sorf`); override with `--memory-folder` |
-| **Tools** | Pick tool packs: `core`, `web`, `documents`, `memory`, `routines`, `flights`, `whatsapp`, `instagram`, `google`, `shell`, `mcp` |
-| **Model providers** | Pick providers from a catalog, add all their models/keys/base URLs — every configured model works; optional chat/reasoning/subagent role pins |
-| **MCPs** | Pick from the built-in catalog (filesystem, memory graph, sequential thinking, fetch, MarkItDown, GitHub, SQLite, time) or add custom stdio servers manually later |
-| **URLs & search** | SearXNG URL, OpenWA API URL/key/session |
-| **Social setup** | WhatsApp via OpenWA (QR pairing), Instagram read-only, Google read-only (Gmail / Calendar / Drive) |
-| **Theme & style** | `midnight`, `oled`, `iris`, `ember`, `forest` plus motion on/off |
-| **Launch** | Cross-platform launchers + optional login autostart (Linux `.desktop`, macOS LaunchAgent, Windows Startup) |
+<p align="center">
+  <img src="assets/readme/sorf-demo.gif" alt="Sorf demo — Alt+B wakes the pill, ask questions, switch themes" width="820" />
+</p>
 
-Re-running the installer merges changes safely: your memory, messages, databases and existing secrets are preserved.
-
----
-
-## Model providers — configure once, all models work
-
-No single mandatory default model. Pick the providers you actually use, add their models, and Sorf writes the full configuration to OpenCode so any of them can be used.
-
-| Provider preset | What it configures |
-| --- | --- |
-| **OpenAI** | `@ai-sdk/openai`, `OPENAI_API_KEY`, models like `gpt-4o`, `gpt-4o-mini`, `o3-mini` |
-| **Anthropic** | `@ai-sdk/anthropic`, `ANTHROPIC_API_KEY`, Claude Sonnet / Haiku / Opus |
-| **Google Gemini** | `@ai-sdk/google`, `GEMINI_API_KEY`, Gemini Pro / Flash |
-| **OpenRouter** | OpenAI-compatible gateway, `OPENROUTER_API_KEY`, models from any provider |
-| **Groq** | Fast hosted open models, `GROQ_API_KEY` |
-| **DeepSeek** | `deepseek-chat`, `deepseek-reasoner`, `DEEPSEEK_API_KEY` |
-| **Ollama (local)** | `http://127.0.0.1:11434/v1`, no key needed |
-| **Custom OpenAI-compatible** | Any endpoint (LM Studio, vLLM, LiteLLM, company gateway) |
-
-What the installer does:
-- Saves provider entries to `database/providers.json`
-- Saves API keys to `.env` (mode `600`) and `~/.config/opencode/.env` for the shared OpenCode service
-- Merges providers into `~/.config/opencode/opencode.jsonc` / `opencode.json` with a timestamped backup (skipped when no providers are configured)
-- Lists every configured model as `provider/model` and lets you optionally assign models for chat, reasoning, or sub-agents — or leave all of them blank and let OpenCode choose
-- Restart OpenCode/Sorf once after adding new providers so the shared service loads them
-
-Example config snippet:
-```json
-"providers": [
-  { "id": "ollama", "models": ["llama3.2:1b", "qwen2.5-coder:1.5b"] },
-  { "id": "openai", "apiKey": "sk-...", "models": ["gpt-4o-mini"] }
-]
-```
-
----
-
-## MCP servers — catalog now, manual later
-
-In interactive mode the installer shows a catalog of ready-to-add MCP servers and detects which launch commands (`npx`, `uvx`) are available:
-
-| Preset | What it adds |
-| --- | --- |
-| **Filesystem** | Read/write access to a folder you choose |
-| **Memory graph** | Knowledge-graph memory server (alongside the built-in markdown memory) |
-| **Sequential thinking** | Structured step-by-step reasoning helper |
-| **Fetch** | Fetch web pages and convert them to markdown |
-| **MarkItDown** | Convert PDFs, Office docs and images to markdown |
-| **GitHub** | Repos, issues, PRs and code search (token via env) |
-| **SQLite** | Query a local SQLite database |
-| **Time & timezone** | Time conversion helpers |
-
-You can also choose **“Add a custom MCP server manually?”** during install — enter a name, launch command, read-only flag, and optional `KEY=VALUE` environment variables (use `${ENV_VAR}` to pull secrets from `.env`).
-
-Later, add more by simply re-running `./install.sh` (or `./install.cmd`) and choosing the custom MCP option, or edit **`database/mcp-servers.json`** directly:
-```json
-[
-  {
-    "name": "filesystem",
-    "type": "stdio",
-    "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/home/you/Documents"],
-    "readOnly": false,
-    "enabled": true
-  }
-]
-```
-Make sure the `mcp` tool pack is enabled; servers are exposed as `mcp_<server>_<tool>`.
-
----
-
-## Product gallery
+<p align="center">
+  <sub><a href="assets/readme/sorf-demo.mp4">▶ Watch the HD demo (MP4)</a></sub>
+</p>
 
 <p align="center">
   <img src="assets/readme/sorf-pill.png" alt="Sorf compact pill — Alt+B wakes it and hands-free listening starts" width="100%" />
@@ -166,42 +101,25 @@ Make sure the `mcp` tool pack is enabled; servers are exposed as `mcp_<server>_<
   <img src="assets/readme/sorf-themes.png" alt="Sorf themes — Midnight, OLED, Iris, Ember, Forest" width="100%" />
 </p>
 
-<p align="center">
-  <img src="assets/readme/sorf-usage.png" alt="Sorf HD desktop shot — install, press Alt+B, ask anything" width="100%" />
-</p>
-
-<sub>All UI shots are real captures from the running app. The desktop shot composes live screenshots into an HD promo frame.</sub>
-
----
-
-## Why Sorf?
-
-- **Voice-first, hands-free.** Press **Alt+B** and she wakes into a compact pill shell, starts listening, and answers out loud. Text input is always a click away.
-- **Real tools, not just chat.** Search locally through SearXNG, deep-research with citations, read and summarize documents, manage WhatsApp through OpenWA, watch flight fares, track routines, save memory notes, and call MCP servers.
-- **Remembers what matters.** Durable facts, preferences, corrections and routines are saved automatically into your PC-named memory folder; existing notes are edited instead of duplicated.
-- **Local-first and private.** Models run through your own OpenCode setup, search uses local SearXNG, voice can run locally with Kokoro + Whisper, and secrets stay in `.env` (mode `600`, never committed).
-- **Safe by default.** Shell tools are off unless enabled, shell commands are allowlisted, and side-effecting actions ask for confirmation the first time and remember your approval.
-- **Yours to shape.** Name, persona, voice style, tool packs, providers/models, MCPs, theme, motion, social links, timezone, and memory directory are all installer choices saved in `database/profile.json`.
-- **Runs where you do.** Linux, macOS, WSL and Windows installers with generated launchers for every platform.
-- **Glamorous installer TUI.** Interactive setup uses Charm’s **gum** (fuzzy multi-selects, styled inputs, spinners, polished banners) auto-installed on every platform — with a clean plain-text fallback for agents, CI or `SORF_NO_GUM=1`.
+<sub>UI shots are real captures from the running app; the desktop shot composes live screenshots into an HD promo frame.</sub>
 
 ---
 
 ## Tool packs
 
-| Pack | Highlights |
+| Pack | What it adds |
 | --- | --- |
 | `core` | Time/date/timezone awareness, math, conversions, dictionary, spelling, settings |
-| `web` | Local SearXNG search, deep research with page reading, URL fetch/download, weather, directions, nearby places, stocks, sports, currency, translate, Wikipedia |
+| `web` | Local SearXNG search, deep research, URL fetch/download, weather, directions, nearby places, stocks, sports, currency, translate, Wikipedia |
 | `documents` | Local file search, document → markdown conversion, chunked summaries and study guides |
-| `memory` | Save, edit, search, list and read notes in the assistant's own memory folder |
+| `memory` | Save, edit, search, list and read notes in Sorf's memory folder |
 | `routines` | Weekly routine memory, today's schedule, next-up awareness |
-| `flights` | Lagos–Abuja and general route fare checks, watches with background price-drop alerts |
-| `whatsapp` | OpenWA sessions, chats, messages, sends, voice notes, search, templates, reminders, groups, labels, channels, VIPs, auto-replies |
+| `flights` | Fare lookups and price watches with background drop alerts |
+| `whatsapp` | OpenWA sessions, chats, messages, sends, voice notes, templates, reminders, groups, channels, VIPs, auto-replies |
 | `instagram` | Read-only profiles, search, posts, stories, feed, direct threads, notifications |
-| `google` | Read-only Gmail search/digest, Calendar, Drive |
+| `google` | Read-only Gmail, Calendar and Drive |
 | `shell` | Allowlisted local shell commands (off by default) |
-| `mcp` | Any tools exposed by your configured MCP servers |
+| `mcp` | Tools exposed by connected MCP servers |
 
 ---
 
@@ -224,7 +142,7 @@ Make sure the `mcp` tool pack is enabled; servers are exposed as `mcp_<server>_<
 
 ```mermaid
 flowchart LR
-  User([You]) -->|Alt+B · voice or text| UI[React + Electron HUD]
+  User([You]) -->|Alt+B · voice or text| UI[React + Electron HUD in sorf/]
   UI <-->|WebSocket| Server[Bun backend]
   Server --> Brain[Decision + tool engine]
   Brain --> Tools[Tool packs<br/>web · docs · routines · flights · memory]
@@ -237,12 +155,11 @@ flowchart LR
 ```
 
 - **Backend:** Bun + WebSocket (`server.ts`) with a single decision layer, deterministic fast paths, tool execution, MCP client, and context memory.
-- **UI:** React 19 + Vite + Electron with GSAP motion, compact pill shell, streaming TTS reveal, and installer-driven themes.
-- **Models:** Routed through your OpenCode CLI/service — configure providers once, then every configured model works; role assignments are optional.
-- **Voice:** Local Kokoro TTS and Whisper STT workers (CPU by default, optional API fallback) for replies, voice notes, and transcription.
-- **Search & research:** Local SearXNG with deep search that reads top pages and returns cited digests, plus optional prompt compression for long page text.
-- **Memory:** Conversation memory + markdown notes in the assistant's own folder, shared with the wider Obsidian vault when present.
-- **MCP:** Connect external MCP servers to Sorf, and optionally expose Sorf tools back to OpenCode through `mcp/beatrice-server.ts`.
+- **UI:** React 19 + Vite + Electron in `sorf/` with GSAP motion, compact pill shell, streaming TTS reveal, and installer-driven themes.
+- **Models:** Routed through your OpenCode CLI/service; configure providers once, then every configured model works.
+- **Voice:** Local Kokoro TTS and Whisper STT workers (CPU by default, optional API fallback).
+- **Memory:** Conversation memory plus markdown notes in the assistant's own folder.
+- **MCP:** Connect external MCP servers, and optionally expose Sorf tools to OpenCode through `mcp/sorf-server.ts`.
 
 ---
 
@@ -251,19 +168,16 @@ flowchart LR
 | Path | What it controls |
 | --- | --- |
 | `database/profile.json` | Assistant name, persona, voice style, theme, tool packs, optional model role refs, memory folder |
-| `database/providers.json` | Configured model providers and their models (no secrets) |
-| `database/settings.json` | Runtime settings: timezone, search/OpenWA URLs, shell allowlist, tool packs, token mode |
+| `database/providers.json` | Configured model providers and models (no secrets) |
+| `database/settings.json` | Timezone, search/OpenWA URLs, shell allowlist, tool packs, token mode |
 | `database/mcp-servers.json` | MCP stdio servers exposed as `mcp_*` tools |
 | `.env` | Provider keys, model refs, timeouts, voice toggles and optional social keys (gitignored, mode `600`) |
-| `beatrice/public/profile.json` | UI-safe profile mirror used for name + theme at launch |
-| `database/memory.json`, `database/*.json`, `database/context-events.jsonl` | Conversation memory and runtime state |
+| `sorf/public/profile.json` | UI-safe profile mirror used for name + theme at launch |
 | `~/Documents/<your-pc-name>/Memory/<slug>/` | Assistant's editable markdown memory notes |
 
 ---
 
 ## Optional local voice setup
-
-Local voice is optional but recommended for privacy and low latency. If `tts/.venv` exists, the backend uses it automatically; otherwise it uses `python3` and falls back to the TTS API if a key is set.
 
 ```sh
 cd tts
@@ -272,15 +186,7 @@ python3 -m venv --system-site-packages .venv
 pip install -r requirements.txt
 ```
 
-On Windows the runtime detects `.venv/Scripts/python.exe`.
-
----
-
-## Social integrations
-
-- **WhatsApp (OpenWA):** uses a local Dockerized OpenWA service. Set the API URL/key/session in the installer, start the stack, then scan the QR code in the app window.
-- **Instagram (read-only):** add `IG_USERNAME` / `IG_PASSWORD` via the installer; requires `instagrapi` in `tools/instagram/.venv`.
-- **Google (read-only):** drop your OAuth desktop client JSON at `database/client_secret.json`, then run `bun run util/googleAuth.ts` once.
+Windows runtime detects `tts/.venv/Scripts/python.exe`.
 
 ---
 
@@ -288,7 +194,7 @@ On Windows the runtime detects `.venv/Scripts/python.exe`.
 
 - **Bun** is auto-installed by the install scripts if missing.
 - **Node.js 18+ / npm** is required for the Electron UI.
-- **OpenCode** must be installed and authenticated for model replies; verify with `opencode --version` and `opencode models`.
+- **OpenCode** must be installed and authenticated for model replies; verify with `opencode --version`.
 - Default ports: backend `9876`, UI `5173` (or next free port), OpenWA `2785` / dashboard `2886`, SearXNG `8080`.
 - **Providers not showing after install?** Restart OpenCode and Sorf so the shared service reloads `~/.config/opencode/opencode.jsonc`.
 - More help: **[INSTALL.md](INSTALL.md)**.

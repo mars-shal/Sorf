@@ -1,6 +1,6 @@
-// Beatrice's own Obsidian memory folder: ~/Documents/Ghost/Memory/beatrice
+// Sorf's own Obsidian memory folder: ~/Documents/Ghost/Memory/sorf
 // Notes are plain markdown with frontmatter, auto-created and edited by
-// Beatrice (new facts appended, corrections replace the body while keeping
+// Sorf (new facts appended, corrections replace the body while keeping
 // created date and tags). Watson's memory tools already walk Memory/ so these
 // notes stay searchable across agents.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
@@ -13,7 +13,7 @@ export function assistantMemoryDir(): string {
 }
 
 // Legacy export kept for any external scripts; resolves the default profile.
-export const BEATRICE_MEMORY_DIR = assistantMemoryDir()
+export const SORF_MEMORY_DIR = assistantMemoryDir()
 const README_FILE = "README.md"
 
 function memoryRelativePath(file: string): string {
@@ -111,7 +111,7 @@ function safeTags(tags?: string[]): string[] {
   const cleaned = list
     .map((tag) => String(tag).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-"))
     .filter(Boolean)
-  return Array.from(new Set(["beatrice", "memory", ...cleaned]))
+  return Array.from(new Set(["sorf", "memory", ...cleaned]))
 }
 
 function parseFrontmatter(raw: string): { title: string; tags: string[]; created: string; updated: string; body: string } {
@@ -344,18 +344,18 @@ export function formatSaveResult(result: MemorySaveResult): string {
   return `${verb} memory note "${result.title}" (${result.relativePath}).`
 }
 
-export function beatriceMemoryContext(limit = 12): string {
+export function sorfMemoryContext(limit = 12): string {
   const notes = listMemoryNotes(limit)
   if (notes.length === 0) return ""
   return `Your memory notes in ${memoryFolderDisplay()}: ${notes.map((note) => note.title).join("; ")}`
 }
 
 // Keep the folder present from startup, even before the first note is written.
-export function ensureBeatriceMemoryFolder(): string {
+export function ensureSorfMemoryFolder(): string {
   ensureDir()
   return assistantMemoryDir()
 }
 
 export function ensureAssistantMemoryFolder(): string {
-  return ensureBeatriceMemoryFolder()
+  return ensureSorfMemoryFolder()
 }

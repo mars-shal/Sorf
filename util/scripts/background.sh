@@ -120,13 +120,13 @@ start_ui() {
     return
   fi
 
-  log "Starting Beatrice UI on http://localhost:5173"
+  log "Starting Sorf UI on http://localhost:5173"
   if command_exists setsid; then
-    setsid -f bash -lc "cd '$ROOT_DIR/beatrice' && exec npm run dev -- --host 127.0.0.1 >> '$LOG_DIR/beatrice-ui.log' 2>&1"
+    setsid -f bash -lc "cd '$ROOT_DIR/sorf' && exec npm run dev -- --host 127.0.0.1 >> '$LOG_DIR/sorf-ui.log' 2>&1"
   else
     (
-      cd "$ROOT_DIR/beatrice" &&
-      nohup npm run dev -- --host 127.0.0.1 >> "$LOG_DIR/beatrice-ui.log" 2>&1 < /dev/null &
+      cd "$ROOT_DIR/sorf" &&
+      nohup npm run dev -- --host 127.0.0.1 >> "$LOG_DIR/sorf-ui.log" 2>&1 < /dev/null &
     )
   fi
 }

@@ -1,11 +1,11 @@
-// Beatrice MCP server: exposes Beatrice's tools to OpenCode (and any MCP client)
+// Sorf MCP server: exposes Sorf's tools to OpenCode (and any MCP client)
 // over stdio by forwarding tool calls to the running backend WebSocket.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod"
-import { saveMemoryNote, readMemoryNote, searchMemoryNotes, formatMemoryList } from "../util/beatriceMemory"
+import { saveMemoryNote, readMemoryNote, searchMemoryNotes, formatMemoryList } from "../util/sorfMemory"
 
-const BACKEND_WS = process.env.BEATRICE_WS_URL ?? "ws://localhost:9876"
+const BACKEND_WS = process.env.SORF_WS_URL ?? "ws://localhost:9876"
 
 let socket: WebSocket | null = null
 let sequence = 0
@@ -22,13 +22,13 @@ async function ensureSocket(): Promise<WebSocket> {
     })
     socket!.addEventListener("error", () => {
       clearTimeout(timer)
-      reject(new Error(`cannot connect to Beatrice backend at ${BACKEND_WS}`))
+      reject(new Error(`cannot connect to Sorf backend at ${BACKEND_WS}`))
     })
   })
   return socket
 }
 
-async function runBeatriceTool(toolName: string, args: string, timeoutMs = 120000): Promise<string> {
+async function runSorfTool(toolName: string, args: string, timeoutMs = 120000): Promise<string> {
   const ws = await ensureSocket()
   const id = `mcp_${Date.now()}_${++sequence}`
   return await new Promise<string>((resolve) => {
@@ -59,17 +59,17 @@ async function runBeatriceTool(toolName: string, args: string, timeoutMs = 12000
   })
 }
 
-const server = new McpServer({ name: "beatrice", version: "0.1.0" })
+const server = new McpServer({ name: "sorf", version: "0.1.0" })
 
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value || "(empty)" }] })
 
 server.registerTool(
   "send_whatsapp_text",
   {
-    description: "Send a WhatsApp text message from Beatrice (default session).",
+    description: "Send a WhatsApp text message from Sorf (default session).",
     inputSchema: { recipient: z.string().describe("Contact name or phone number"), message: z.string() },
   },
-  async ({ recipient, message }) => text(await runBeatriceTool("sendText", `${recipient}|${message}`)),
+  async ({ recipient, message }) => text(await runSorfTool("sendText", `${recipient}|${message}`)),
 )
 
 server.registerTool(
@@ -78,7 +78,7 @@ server.registerTool(
     description: "List recent WhatsApp chats with unread counts and last message previews.",
     inputSchema: { filter: z.string().optional().describe("'unread' or a chat name filter") },
   },
-  async ({ filter }) => text(await runBeatriceTool("getChats", filter ?? "")),
+  async ({ filter }) => text(await runSorfTool("getChats", filter ?? "")),
 )
 
 server.registerTool(
@@ -90,13 +90,13 @@ server.registerTool(
       limit: z.number().int().min(1).max(100).optional(),
     },
   },
-  async ({ chat, limit }) => text(await runBeatriceTool("getChatMessages", `${chat}|${limit ?? 20}`)),
+  async ({ chat, limit }) => text(await runSorfTool("getChatMessages", `${chat}|${limit ?? 20}`)),
 )
 
 server.registerTool(
   "unread_whatsapp_digest",
   { description: "Summarize unread WhatsApp chats.", inputSchema: {} },
-  async () => text(await runBeatriceTool("unreadDigest", "")),
+  async () => text(await runSorfTool("unreadDigest", "")),
 )
 
 server.registerTool(
@@ -105,7 +105,7 @@ server.registerTool(
     description: "Quick web search via local SearXNG.",
     inputSchema: { query: z.string() },
   },
-  async ({ query }) => text(await runBeatriceTool("search", query)),
+  async ({ query }) => text(await runSorfTool("search", query)),
 )
 
 server.registerTool(
@@ -114,7 +114,7 @@ server.registerTool(
     description: "Multilayer web research: fan out, read top pages, return a cited digest.",
     inputSchema: { question: z.string() },
   },
-  async ({ question }) => text(await runBeatriceTool("deepSearch", question)),
+  async ({ question }) => text(await runSorfTool("deepSearch", question)),
 )
 
 server.registerTool(
@@ -126,19 +126,19 @@ server.registerTool(
       limit: z.number().int().min(1).max(100).optional(),
     },
   },
-  async ({ chat, limit }) => text(await runBeatriceTool("transcribeVoiceNotes", `${chat}|${limit ?? 30}`)),
+  async ({ chat, limit }) => text(await runSorfTool("transcribeVoiceNotes", `${chat}|${limit ?? 30}`)),
 )
 
 server.registerTool(
   "list_reminders",
   { description: "List pending reminders and scheduled WhatsApp messages.", inputSchema: {} },
-  async () => text(await runBeatriceTool("listScheduled", "")),
+  async () => text(await runSorfTool("listScheduled", "")),
 )
 
 server.registerTool(
   "remember_note",
   {
-    description: "Save or append a note in Beatrice's own Obsidian memory folder (Memory/beatrice).",
+    description: "Save or append a note in Sorf's own Obsidian memory folder (Memory/sorf).",
     inputSchema: { title: z.string(), content: z.string(), tags: z.array(z.string()).optional() },
   },
   async ({ title, content, tags }) => {
@@ -150,7 +150,7 @@ server.registerTool(
 server.registerTool(
   "update_note",
   {
-    description: "Edit an existing note in Beatrice's own memory folder (Memory/beatrice).",
+    description: "Edit an existing note in Sorf's own memory folder (Memory/sorf).",
     inputSchema: {
       title: z.string(),
       content: z.string(),
@@ -166,12 +166,12 @@ server.registerTool(
 server.registerTool(
   "read_note",
   {
-    description: "Read a note from Beatrice's own memory folder by title.",
+    description: "Read a note from Sorf's own memory folder by title.",
     inputSchema: { title: z.string() },
   },
   async ({ title }) => {
     const found = readMemoryNote(title)
-    if (!found) return text(`No note matching "${title}" in Memory/beatrice.`)
+    if (!found) return text(`No note matching "${title}" in Memory/sorf.`)
     return text(`${found.note.title} (${found.note.relativePath}):\n${found.body || "(empty)"}`)
   },
 )
@@ -179,7 +179,7 @@ server.registerTool(
 server.registerTool(
   "search_notes",
   {
-    description: "Search Beatrice's own memory notes in Memory/beatrice.",
+    description: "Search Sorf's own memory notes in Memory/sorf.",
     inputSchema: { query: z.string(), limit: z.number().int().min(1).max(40).optional() },
   },
   async ({ query, limit }) => text(searchMemoryNotes(query, limit ?? 12)),
@@ -188,11 +188,11 @@ server.registerTool(
 server.registerTool(
   "list_notes",
   {
-    description: "List notes in Beatrice's own memory folder (Memory/beatrice).",
+    description: "List notes in Sorf's own memory folder (Memory/sorf).",
     inputSchema: {},
   },
   async () => text(formatMemoryList()),
 )
 
 await server.connect(new StdioServerTransport())
-console.error("[beatrice-mcp] ready on stdio")
+console.error("[sorf-mcp] ready on stdio")

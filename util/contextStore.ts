@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, appendFileSync } from "node:fs"
 import { join } from "node:path"
 
-export type ContextSource = "beatrice" | "whatsapp" | "instagram" | "web" | "file" | "system" | "tool"
+export type ContextSource = "sorf" | "whatsapp" | "instagram" | "web" | "file" | "system" | "tool"
 
 export type ContextEvent = {
   id: string

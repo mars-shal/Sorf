@@ -136,7 +136,7 @@ export function InputBar({
       >
         <input
           ref={inputRef}
-          id="beatrice-message-input"
+          id="sorf-message-input"
           aria-label={`Message ${getUiProfile().name}`}
           type="text"
           value={value}

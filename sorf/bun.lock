@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "beatrice",
+      "name": "sorf",
       "dependencies": {
         "@radix-ui/react-dialog": "^1.1.17",
         "@radix-ui/react-scroll-area": "^1.2.12",

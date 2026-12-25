@@ -1,5 +1,5 @@
 import type { OrbState } from "thinking-orbs"
-import type { BeatriceState, ToolCall } from "../hooks/useBeatriceState"
+import type { SorfState, ToolCall } from "../hooks/useSorfState"
 
 export const IRIS = "#FFFFFF"
 export const VIOLET = "#D4D4D8"
@@ -26,7 +26,7 @@ export function orbStateForLabel(label: string): OrbState {
 }
 
 export function orbStateForTurn(args: {
-  state: BeatriceState
+  state: SorfState
   statusLabel: string
   preparingVoice: boolean
   activeTool?: ToolCall

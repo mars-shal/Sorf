@@ -2,7 +2,7 @@
 // Portable installer wizard for the assistant.
 // Interactive in a terminal; fully non-interactive with --config <file> or flags.
 // Writes database/profile.json, database/settings.json, database/mcp-servers.json,
-// .env, beatrice/public/profile.json, memory directory, and cross-platform launchers.
+// .env, sorf/public/profile.json, memory directory, and cross-platform launchers.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync, copyFileSync, statSync } from "node:fs"
 import { homedir, userInfo, platform as osPlatform } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
@@ -15,7 +15,6 @@ import {
   normalizePackIds,
 } from "../util/toolPacks"
 import {
-  DEFAULT_ABOUT_USER,
   DEFAULT_PERSONALITY,
   DEFAULT_PROFILE,
   SORF_PERSONALITY,
@@ -147,9 +146,9 @@ const PERSONALITY_PRESETS = [
       "a warm, direct personal assistant and companion with natural conversational flow, practical focus, and light dry wit. You are concise, loyal, and technically sharp, and your replies are read aloud by TTS.",
   },
   {
-    id: "beatrice",
-    label: "Nigerian-British companion (Beatle-style)",
-    description: "Original Beatrice voice: British structure with natural Nigerian warmth.",
+    id: "classic",
+    label: "Nigerian-British companion",
+    description: "Classic Sorf voice: British structure with natural Nigerian warmth.",
     personality: DEFAULT_PERSONALITY,
   },
   {
@@ -532,32 +531,18 @@ function detectTimezone(): string {
   return "Africa/Lagos"
 }
 
-function looksLikeExistingMichaelSetup(root: string): boolean {
-  const ghostMe = join(homedir(), "Documents", "Ghost", "Memory", "Me.md")
-  try {
-    if (!existsSync(ghostMe)) return false
-    const head = readFileSync(ghostMe, "utf8").slice(0, 600).toLowerCase()
-    return head.includes("michael") && existsSync(join(root, "database", "memory.json"))
-  } catch {
-    return false
-  }
-}
-
 function defaultConfig(root: string): InstallerConfig {
   const profileFile = join(root, "database", "profile.json")
   const hasProfile = existsSync(profileFile)
   const existingProfile = readJson<Partial<AssistantProfile> & { tools?: { enabledPacks?: string[] }; theme?: { preset?: string; motion?: boolean } }>(profileFile, {})
   const settings = readJson<{ settings?: Record<string, any> }>(join(root, "database", "settings.json"), { settings: {} }).settings ?? {}
   const env = parseEnvFile(join(root, ".env"))
-  const freshLikeMichael = !hasProfile && looksLikeExistingMichaelSetup(root)
 
-  const name = hasProfile && existingProfile.name ? existingProfile.name : freshLikeMichael ? "Beatrice" : DEFAULT_PROFILE.name
+  const name = hasProfile && existingProfile.name ? existingProfile.name : DEFAULT_PROFILE.name
   const slug = hasProfile && existingProfile.slug ? existingProfile.slug : slugifyAssistantName(name)
   const userName = hasProfile && existingProfile.userName
     ? existingProfile.userName
-    : freshLikeMichael
-      ? "Michael"
-      : userInfo().username.replace(/^./, (c) => c.toUpperCase())
+    : userInfo().username.replace(/^./, (c) => c.toUpperCase())
   const existingPacksRaw = hasProfile ? existingProfile.tools?.enabledPacks : settings.ENABLED_TOOL_PACKS
   const existingPacks = Array.isArray(existingPacksRaw) && existingPacksRaw.length > 0 ? normalizePackIds(existingPacksRaw) : null
   const toolPacks = existingPacks && existingPacks.length > 0
@@ -565,9 +550,7 @@ function defaultConfig(root: string): InstallerConfig {
     : TOOL_PACKS.filter((pack) => pack.defaultEnabled).map((pack) => pack.id)
   const memoryFolder = hasProfile && existingProfile.memoryFolder
     ? existingProfile.memoryFolder
-    : freshLikeMichael
-      ? "~/Documents/Ghost/Memory/beatrice"
-      : defaultMemoryFolder(slug)
+    : defaultMemoryFolder(slug)
   const existingMcps = readJson<McpServer[] | null>(join(root, "database", "mcp-servers.json"), null)
   const existingProviders = normalizeProviders(readJson<unknown>(join(root, "database", "providers.json"), []))
 
@@ -578,10 +561,8 @@ function defaultConfig(root: string): InstallerConfig {
     userName,
     personality: hasProfile && existingProfile.personality
       ? existingProfile.personality
-      : freshLikeMichael
-        ? DEFAULT_PERSONALITY
-        : SORF_PERSONALITY,
-    aboutUser: hasProfile ? (existingProfile.aboutUser ?? "") : freshLikeMichael ? DEFAULT_ABOUT_USER : "",
+      : SORF_PERSONALITY,
+    aboutUser: hasProfile ? (existingProfile.aboutUser ?? "") : "",
     voiceStyle: (hasProfile && existingProfile.voiceStyle) || (["natural", "brief", "detailed"].includes(String(settings.VOICE_STYLE)) ? settings.VOICE_STYLE : "natural") as VoiceStyle,
     timezone: String(settings.USER_TIMEZONE || detectTimezone()),
     memoryFolder,
@@ -1574,7 +1555,7 @@ if ! command -v node >/dev/null 2>&1; then
   [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
 fi
 ROOT=${shQuote(root)}
-UI_DIR="$ROOT/beatrice"
+UI_DIR="$ROOT/sorf"
 LOG="\${TMPDIR:-/tmp}/${slug}-autostart.log"
 LOCK="\${TMPDIR:-/tmp}/${slug}-start.lock"
 mkdir -p "\${TMPDIR:-/tmp}"
@@ -1605,7 +1586,7 @@ function launcherAwakeSh(root: string, slug: string, name: string): string {
 # Wake / open ${name}. If already running, ask the existing Electron window to wake.
 export PATH="$HOME/.bun/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 ROOT=${shQuote(root)}
-UI_DIR="$ROOT/beatrice"
+UI_DIR="$ROOT/sorf"
 LOG="\${TMPDIR:-/tmp}/${slug}-awake.log"
 mkdir -p "\${TMPDIR:-/tmp}"
 echo "[$(date '+%Y-%m-%dT%H:%M:%S')] awake-${slug} called" >>"$LOG"
@@ -1627,7 +1608,7 @@ function launcherStartPs1(slug: string, name: string, rootMode: "bin" | "root"):
   return `# Start ${name} in the background (Windows PowerShell)
 $ErrorActionPreference = "SilentlyContinue"
 $Root = ${rootExpr}
-$UiDir = Join-Path $Root "beatrice"
+$UiDir = Join-Path $Root "sorf"
 $Log = Join-Path $env:TEMP "${slug}-autostart.log"
 $env:PATH = "$env:USERPROFILE\\.bun\\bin;$env:PATH"
 $existing = Get-CimInstance Win32_Process -Filter "name='electron.exe'" | Where-Object { $_.CommandLine -like "*$UiDir*" }
@@ -1645,7 +1626,7 @@ function launcherAwakePs1(slug: string, name: string, rootMode: "bin" | "root"):
   return `# Wake / open ${name} (Windows PowerShell)
 $ErrorActionPreference = "SilentlyContinue"
 $Root = ${rootExpr}
-$UiDir = Join-Path $Root "beatrice"
+$UiDir = Join-Path $Root "sorf"
 $Electron = Join-Path $UiDir "node_modules\\electron\\dist\\electron.exe"
 $running = Get-CimInstance Win32_Process -Filter "name='electron.exe'" | Where-Object { $_.CommandLine -like "*$UiDir*" }
 if ($running -and (Test-Path $Electron)) {
@@ -1865,7 +1846,7 @@ function planWrites(cfg: InstallerConfig, root: string): string[] {
   out.push(`Settings: ${join(root, "database", "settings.json")}`)
   out.push(`MCP servers: ${join(root, "database", "mcp-servers.json")}${cfg.mcps ? " (replace)" : " (keep existing / defaults)"}`)
   out.push(`Environment: ${join(root, ".env")}`)
-  out.push(`UI profile: ${join(root, "beatrice", "public", "profile.json")}`)
+  out.push(`UI profile: ${join(root, "sorf", "public", "profile.json")}`)
   out.push(`Memory directory: ${expandHome(cfg.memoryFolder)}`)
   if (cfg.social.google.enabled && cfg.social.google.clientSecretPath) {
     out.push(`Google client secret: copy ${cfg.social.google.clientSecretPath} -> database/client_secret.json`)
@@ -1970,7 +1951,7 @@ function applyInstall(cfg: InstallerConfig, root: string): void {
   upsertEnvFile(envPath, envUpdates)
 
   // 5. UI-safe profile copy
-  writeJson(join(root, "beatrice", "public", "profile.json"), {
+  writeJson(join(root, "sorf", "public", "profile.json"), {
     name: cfg.name,
     slug: cfg.slug,
     tagline: cfg.tagline,

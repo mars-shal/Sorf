@@ -9,7 +9,7 @@ import { ToolChip } from "./components/ToolChip"
 import { ThoughtLine } from "./components/ThoughtLine"
 import { GsapReveal } from "./components/GsapReveal"
 import { enterTween, gsap, motionDisabled } from "./lib/motion"
-import { useBeatriceState, type ToolCall } from "./hooks/useBeatriceState"
+import { useSorfState, type ToolCall } from "./hooks/useSorfState"
 import { useWebSocket } from "./hooks/useWebSocket"
 import { useVoiceRecorder, type AutoStopReason } from "./hooks/useVoiceRecorder"
 import { useTTS } from "./hooks/useTTS"
@@ -120,7 +120,7 @@ export default function App() {
     setSettingsOpen,
     addMessage, clearTranscript,
     addTool, updateTool, clearTools,
-  } = useBeatriceState()
+  } = useSorfState()
 
   const [focusKey, setFocusKey] = useState(0)
   const [profile, setProfile] = useState(getUiProfile())
@@ -898,7 +898,7 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVisibility)
   }, [])
 
-  // Hands-free default: whenever the collapsed card is showing and Beatrice
+  // Hands-free default: whenever the collapsed card is showing and Sorf
   // is idle, listen and transcribe automatically. Thinking/responding (and
   // TTS playback), the expanded composer, and pairing never auto-record.
   useEffect(() => {

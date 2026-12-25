@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useEffect } from "react"
 import { ThinkingOrb } from "thinking-orbs"
-import type { ToolCall } from "../hooks/useBeatriceState"
+import type { ToolCall } from "../hooks/useSorfState"
 import { EMBER, IRIS, orbStateForTool } from "../lib/hud"
 import { gsap, motionDisabled } from "../lib/motion"
 

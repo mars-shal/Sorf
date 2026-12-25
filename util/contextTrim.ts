@@ -1,4 +1,4 @@
-// Caveman-style input trimming: shrink what Beatrice *reads* before LLM calls
+// Caveman-style input trimming: shrink what Sorf *reads* before LLM calls
 // without changing how she speaks. Query-aware: keeps headers, errors and lines
 // matching the user's ask; folds repeated lines; hard character cap.
 import { Settings } from "../model/Database"

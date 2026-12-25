@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
 import rehypeKatex from "rehype-katex"
 import "katex/dist/katex.min.css"
-import type { ChatMessage } from "../hooks/useBeatriceState"
+import type { ChatMessage } from "../hooks/useSorfState"
 import { gsap, motionDisabled } from "../lib/motion"
 import { getUiProfile } from "../lib/profile"
 

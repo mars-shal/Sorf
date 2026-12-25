@@ -192,13 +192,13 @@ if (-not $SkipDeps -and -not $NoInstallMode) {
     & bun install
     if ($LASTEXITCODE -ne 0) { Fail "bun install failed." }
   }
-  $UiDir = Join-Path $Root "beatrice"
+  $UiDir = Join-Path $Root "sorf"
   if ((Test-Path $UiDir) -and -not (Test-Path (Join-Path $UiDir "node_modules"))) {
     Write-Host "Installing desktop UI dependencies (npm)..."
     Push-Location $UiDir
     try {
       & npm install --no-audit --no-fund
-      if ($LASTEXITCODE -ne 0) { Fail "npm install in beatrice failed." }
+      if ($LASTEXITCODE -ne 0) { Fail "npm install in sorf failed." }
     } finally { Pop-Location }
   }
 }
